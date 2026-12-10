@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Task, CalendarEvent } from "@/lib/schemas/productivity";
+import type { Assessment } from "@/lib/schemas/academic";
 
 export const instant = false;
 
@@ -50,8 +51,14 @@ export default async function Page() {
   const todayStart = startOfDay(now).toISOString();
   const todayEnd = addDays(startOfDay(now), 1).toISOString();
   const weekEnd = addDays(startOfDay(now), 7).toISOString();
+  const assessmentEnd = addDays(startOfDay(now), 30).toISOString();
 
-  const [dueTodayRes, overdueRes, upcomingEventsRes] = await Promise.all([
+  const [
+    dueTodayRes,
+    overdueRes,
+    upcomingEventsRes,
+    upcomingAssessmentsRes,
+  ] = await Promise.all([
     supabase
       .from("tasks")
       .select("*")
@@ -78,11 +85,21 @@ export default async function Page() {
       .lt("starts_at", weekEnd)
       .order("starts_at")
       .limit(5),
+    supabase
+      .from("assessments")
+      .select("*")
+      .is("deleted_at", null)
+      .gte("scheduled_at", now.toISOString())
+      .lt("scheduled_at", assessmentEnd)
+      .order("scheduled_at")
+      .limit(5),
   ]);
 
   const dueToday = (dueTodayRes.data ?? []) as Task[];
   const overdue = (overdueRes.data ?? []) as Task[];
   const upcomingEvents = (upcomingEventsRes.data ?? []) as CalendarEvent[];
+  const upcomingAssessments = (upcomingAssessmentsRes.data ??
+    []) as Assessment[];
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-6 py-10">
@@ -178,6 +195,54 @@ export default async function Page() {
             className="mt-3 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline"
           >
             Open calendar →
+          </Link>
+        </section>
+
+        <section className="rounded-lg border bg-card p-4 md:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">
+              Upcoming assessments (30 days)
+            </h2>
+            <span className="text-xs text-muted-foreground">
+              {upcomingAssessments.length}
+            </span>
+          </div>
+          {upcomingAssessments.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              No assessments in the next 30 days.
+            </p>
+          ) : (
+            <ul className="divide-y">
+              {upcomingAssessments.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-start justify-between gap-3 py-1.5 text-sm"
+                >
+                  <span>
+                    <span className="uppercase text-[10px] text-muted-foreground">
+                      {a.kind}
+                    </span>{" "}
+                    {a.title}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {a.scheduled_at
+                      ? new Date(a.scheduled_at).toLocaleString([], {
+                          month: "short",
+                          day: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })
+                      : "—"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <Link
+            href="/academic"
+            className="mt-3 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline"
+          >
+            Open academic →
           </Link>
         </section>
       </div>

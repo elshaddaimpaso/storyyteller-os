@@ -48,7 +48,9 @@ export function CalendarClient({
   const [now, setNow] = useState<number | null>(null);
 
   useEffect(() => {
-    setNow(Date.now());
+    const tick = () => setNow(Date.now());
+    const id = setTimeout(tick, 0);
+    return () => clearTimeout(id);
   }, []);
 
   const { data: events = initialEvents } = useQuery({
