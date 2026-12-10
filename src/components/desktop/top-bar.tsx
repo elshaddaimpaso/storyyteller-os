@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, LogOut, Search } from "lucide-react";
+import { LogOut, Search } from "lucide-react";
 import { useShell } from "@/stores/shell";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
+import { NotificationsBell } from "./notifications-bell";
 import { signOut } from "@/app/(auth)/actions";
+import type { Notification } from "@/lib/schemas/notifications";
 
 export function TopBar({
   userEmail,
   displayName,
+  initialNotifications,
+  initialUnreadCount,
 }: {
   userEmail: string;
   displayName: string;
+  initialNotifications: Notification[];
+  initialUnreadCount: number;
 }) {
   const setLauncherOpen = useShell((s) => s.setLauncherOpen);
   const [now, setNow] = useState<Date | null>(null);
@@ -28,7 +34,8 @@ export function TopBar({
   }, []);
 
   const timeLabel =
-    now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "--:--";
+    now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ??
+    "--:--";
   const dateLabel =
     now?.toLocaleDateString([], {
       weekday: "short",
@@ -56,9 +63,12 @@ export function TopBar({
           <span>Search</span>
           <kbd className="rounded border px-1 text-[10px]">Ctrl K</kbd>
         </button>
-        <Button variant="ghost" size="icon" aria-label="Notifications">
-          <Bell className="size-4" />
-        </Button>
+
+        <NotificationsBell
+          initialNotifications={initialNotifications}
+          initialCount={initialUnreadCount}
+        />
+
         <div className="hidden flex-col items-end px-2 md:flex">
           <span className="text-xs font-medium leading-tight">{shortName}</span>
           <span className="text-[10px] leading-tight text-muted-foreground">

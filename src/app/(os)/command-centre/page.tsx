@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import {
+  generateNotificationsForUserWithClient,
+  getNotificationsLastRun,
+} from "@/lib/queries/notifications";
 import type { Task, CalendarEvent } from "@/lib/schemas/productivity";
 import type { Assessment } from "@/lib/schemas/academic";
 import type {
@@ -10,10 +15,7 @@ import type {
 } from "@/lib/schemas/accountability";
 import type { Prayer } from "@/lib/schemas/spiritual";
 import type { Contact, FollowUp } from "@/lib/schemas/relationships";
-import type {
-  Project,
-  ProjectWithStats,
-} from "@/lib/schemas/projects";
+import type { Project, ProjectWithStats } from "@/lib/schemas/projects";
 import { TodayHabitsPanel } from "./today-habits-panel";
 import { SpiritualSnapshot } from "./spiritual-snapshot";
 import {
@@ -21,6 +23,10 @@ import {
   type UpcomingImportantDate,
 } from "./relationships-snapshot";
 import { ActiveProjectsPanel } from "./active-projects-panel";
+
+// Module-scope helpers — keeps impure Date.now() out of the component body.
+const nowMs = (): number => Date.now();
+const THIRTY_MINUTES_MS = 30 * 60 * 1000;
 
 function startOfDay(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -108,6 +114,16 @@ export default async function Page() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
+
+  // Opportunistically generate notifications in the background if stale.
+  // NOTE: `after()` forbids cookies(), so we pass the already-built client.
+  const lastRun = await getNotificationsLastRun();
+  const stale = !lastRun || nowMs() - lastRun.getTime() > THIRTY_MINUTES_MS;
+  if (stale) {
+    after(async () => {
+      await generateNotificationsForUserWithClient(supabase, user.id);
+    });
+  }
 
   const now = new Date();
   const todayStart = startOfDay(now).toISOString();

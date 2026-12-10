@@ -9,6 +9,8 @@ import {
   Wallet,
   Users,
   FolderKanban,
+  Bell,
+  BarChart3,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -30,6 +32,12 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
         icon: LayoutDashboard,
         group: "Workspace",
       },
+      {
+        label: "Insights",
+        href: "/insights",
+        icon: BarChart3,
+        group: "Workspace",
+      },
     ],
   },
   {
@@ -48,7 +56,10 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
   },
   {
     label: "System",
-    items: [{ label: "Settings", href: "/settings", icon: Settings, group: "System" }],
+    items: [
+      { label: "Notifications", href: "/notifications", icon: Bell, group: "System" },
+      { label: "Settings", href: "/settings", icon: Settings, group: "System" },
+    ],
   },
 ];
 
@@ -59,7 +70,7 @@ export const dockItems: NavItem[] = [
   "/tasks",
   "/calendar",
   "/knowledge",
-  "/settings",
+  "/notifications",
 ]
   .map((href) => allNavItems.find((i) => i.href === href))
   .filter((i): i is NavItem => Boolean(i));
