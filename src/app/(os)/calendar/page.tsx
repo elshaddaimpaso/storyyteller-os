@@ -1,13 +1,20 @@
-import { Calendar } from "lucide-react";
-import { ModulePlaceholder } from "@/components/desktop/module-placeholder";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { CalendarEvent } from "@/lib/schemas/productivity";
+import { CalendarClient } from "./calendar-client";
 
-export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Calendar"
-      description="Events, recurring schedules and time blocks connected to academic assessments and project milestones."
-      milestone="Milestone 3"
-      icon={Calendar}
-    />
-  );
+export const instant = false;
+
+export default async function Page() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
+
+  const { data: events } = await supabase
+    .from("calendar_events")
+    .select("*")
+    .is("deleted_at", null)
+    .order("starts_at", { ascending: true });
+
+  return <CalendarClient initialEvents={(events ?? []) as CalendarEvent[]} />;
 }

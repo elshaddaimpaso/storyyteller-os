@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut, updateDisplayName } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 
+export const instant = false;
+
 export default async function Page({
   searchParams,
 }: {

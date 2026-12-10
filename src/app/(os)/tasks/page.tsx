@@ -1,13 +1,28 @@
-import { ListChecks } from "lucide-react";
-import { ModulePlaceholder } from "@/components/desktop/module-placeholder";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import type { Task, Project } from "@/lib/schemas/productivity";
+import { TasksClient } from "./tasks-client";
 
-export default function Page() {
+export const instant = false;
+
+export default async function Page() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
+
+  const [{ data: tasks }, { data: projects }] = await Promise.all([
+    supabase
+      .from("tasks")
+      .select("*")
+      .is("deleted_at", null)
+      .order("due_at", { ascending: true, nullsFirst: false }),
+    supabase.from("projects").select("*").order("name"),
+  ]);
+
   return (
-    <ModulePlaceholder
-      title="Tasks"
-      description="Unified task management with priority, due dates, projects and status — list, calendar and Kanban views."
-      milestone="Milestone 3"
-      icon={ListChecks}
+    <TasksClient
+      initialTasks={(tasks ?? []) as Task[]}
+      projects={(projects ?? []) as Project[]}
     />
   );
 }

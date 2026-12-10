@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { signIn } from "../actions";
 
+export const instant = false;
 export default async function Page({
   searchParams,
 }: {
