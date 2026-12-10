@@ -29,17 +29,29 @@ export default async function OSLayout({
 
   return (
     <div className="flex h-dvh flex-col bg-background text-foreground">
+      {/* Accessibility: Skip to content link */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-primary-foreground"
+      >
+        Skip to content
+      </a>
+
       <TopBar
         userEmail={user.email ?? ""}
         displayName={profileRes.data?.display_name ?? ""}
         initialNotifications={unread.notifications}
         initialUnreadCount={unread.count}
       />
+
       <div className="flex flex-1 overflow-hidden">
         <Sidebar />
-        <main className="flex-1 overflow-y-auto">{children}</main>
+        <main id="main-content" className="flex-1 overflow-y-auto">
+          {children}
+        </main>
         <ContextPanel />
       </div>
+
       <Dock />
       <AppLauncher />
     </div>
