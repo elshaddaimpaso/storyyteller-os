@@ -1,18 +1,25 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, Search, User } from "lucide-react";
+import { Bell, LogOut, Search } from "lucide-react";
 import { useShell } from "@/stores/shell";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
+import { signOut } from "@/app/(auth)/actions";
 
-export function TopBar() {
+export function TopBar({
+  userEmail,
+  displayName,
+}: {
+  userEmail: string;
+  displayName: string;
+}) {
   const setLauncherOpen = useShell((s) => s.setLauncherOpen);
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
     const tick = () => setNow(new Date());
-    const initial = setTimeout(tick, 0); // deferred — avoids sync setState in effect
+    const initial = setTimeout(tick, 0);
     const id = setInterval(tick, 30_000);
     return () => {
       clearTimeout(initial);
@@ -23,7 +30,13 @@ export function TopBar() {
   const timeLabel =
     now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "--:--";
   const dateLabel =
-    now?.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) ?? "";
+    now?.toLocaleDateString([], {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    }) ?? "";
+
+  const shortName = displayName || userEmail.split("@")[0] || "Owner";
 
   return (
     <header className="flex h-12 items-center gap-2 border-b bg-background/95 px-3 backdrop-blur">
@@ -46,9 +59,17 @@ export function TopBar() {
         <Button variant="ghost" size="icon" aria-label="Notifications">
           <Bell className="size-4" />
         </Button>
-        <Button variant="ghost" size="icon" aria-label="Profile">
-          <User className="size-4" />
-        </Button>
+        <div className="hidden flex-col items-end px-2 md:flex">
+          <span className="text-xs font-medium leading-tight">{shortName}</span>
+          <span className="text-[10px] leading-tight text-muted-foreground">
+            {userEmail}
+          </span>
+        </div>
+        <form action={signOut}>
+          <Button type="submit" variant="ghost" size="icon" aria-label="Sign out">
+            <LogOut className="size-4" />
+          </Button>
+        </form>
       </div>
     </header>
   );
