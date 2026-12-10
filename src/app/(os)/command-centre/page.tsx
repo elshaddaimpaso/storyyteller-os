@@ -1,17 +1,27 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Task, CalendarEvent } from "@/lib/schemas/productivity";
 import type { Assessment } from "@/lib/schemas/academic";
-
-export const instant = false;
+import type {
+  DailyReview,
+  Habit,
+  HabitLog,
+} from "@/lib/schemas/accountability";
+import type { Prayer } from "@/lib/schemas/spiritual";
+import { TodayHabitsPanel } from "./today-habits-panel";
+import { SpiritualSnapshot } from "./spiritual-snapshot";
 
 function startOfDay(d: Date) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 function addDays(d: Date, n: number) {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+function todayLocalDate(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 function TaskRow({ task }: { task: Task }) {
@@ -39,8 +49,6 @@ function TaskRow({ task }: { task: Task }) {
 }
 
 export default async function Page() {
-  await io();
-
   const supabase = await createClient();
   const {
     data: { user },
@@ -52,12 +60,18 @@ export default async function Page() {
   const todayEnd = addDays(startOfDay(now), 1).toISOString();
   const weekEnd = addDays(startOfDay(now), 7).toISOString();
   const assessmentEnd = addDays(startOfDay(now), 30).toISOString();
+  const today = todayLocalDate();
 
   const [
     dueTodayRes,
     overdueRes,
     upcomingEventsRes,
     upcomingAssessmentsRes,
+    todayReviewRes,
+    habitsRes,
+    todayHabitLogsRes,
+    prayersRes,
+    todayReflectionRes,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -93,6 +107,33 @@ export default async function Page() {
       .lt("scheduled_at", assessmentEnd)
       .order("scheduled_at")
       .limit(5),
+    supabase
+      .from("daily_reviews")
+      .select("*")
+      .eq("review_date", today)
+      .is("deleted_at", null)
+      .maybeSingle(),
+    supabase
+      .from("habits")
+      .select("*")
+      .is("deleted_at", null)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("habit_logs")
+      .select("*")
+      .eq("log_date", today),
+    supabase
+      .from("prayers")
+      .select("*")
+      .is("deleted_at", null)
+      .order("answered", { ascending: true })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("spiritual_reflections")
+      .select("id")
+      .eq("reflection_date", today)
+      .is("deleted_at", null)
+      .maybeSingle(),
   ]);
 
   const dueToday = (dueTodayRes.data ?? []) as Task[];
@@ -100,6 +141,11 @@ export default async function Page() {
   const upcomingEvents = (upcomingEventsRes.data ?? []) as CalendarEvent[];
   const upcomingAssessments = (upcomingAssessmentsRes.data ??
     []) as Assessment[];
+  const todayReview = (todayReviewRes.data ?? null) as DailyReview | null;
+  const habits = (habitsRes.data ?? []) as Habit[];
+  const todayHabitLogs = (todayHabitLogsRes.data ?? []) as HabitLog[];
+  const prayers = (prayersRes.data ?? []) as Prayer[];
+  const hasReflectionToday = !!todayReflectionRes.data;
 
   return (
     <div className="mx-auto max-w-4xl space-y-8 px-6 py-10">
@@ -118,6 +164,12 @@ export default async function Page() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
+        <TodayHabitsPanel
+          today={today}
+          initialHabits={habits}
+          initialLogs={todayHabitLogs}
+        />
+
         <section className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Due today</h2>
@@ -159,6 +211,59 @@ export default async function Page() {
             </ul>
           )}
         </section>
+
+        <section className="rounded-lg border bg-card p-4 md:col-span-2">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="text-sm font-semibold">Today&apos;s review</h2>
+            {todayReview ? (
+              <span className="text-xs text-green-600">Recorded ✓</span>
+            ) : (
+              <span className="text-xs text-muted-foreground">
+                Not yet recorded
+              </span>
+            )}
+          </div>
+          {todayReview ? (
+            <div className="space-y-1 text-xs">
+              {todayReview.went_well && (
+                <p>
+                  <span className="font-medium text-muted-foreground">
+                    Went well:{" "}
+                  </span>
+                  <span className="whitespace-pre-wrap">
+                    {todayReview.went_well}
+                  </span>
+                </p>
+              )}
+              {todayReview.tomorrow_priorities && (
+                <p>
+                  <span className="font-medium text-muted-foreground">
+                    Tomorrow:{" "}
+                  </span>
+                  <span className="whitespace-pre-wrap">
+                    {todayReview.tomorrow_priorities}
+                  </span>
+                </p>
+              )}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Take 2 minutes to close the day. Record what went well, what went
+              poorly, and what matters tomorrow.
+            </p>
+          )}
+          <Link
+            href="/accountability"
+            className="mt-3 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline"
+          >
+            {todayReview ? "View reviews →" : "Record review →"}
+          </Link>
+        </section>
+
+        <SpiritualSnapshot
+          initialPrayers={prayers}
+          hasReflectionToday={hasReflectionToday}
+        />
 
         <section className="rounded-lg border bg-card p-4 md:col-span-2">
           <div className="mb-2 flex items-center justify-between">

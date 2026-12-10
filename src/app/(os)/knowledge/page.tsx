@@ -1,13 +1,10 @@
 import { redirect } from "next/navigation";
-import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Note } from "@/lib/schemas/knowledge";
 import { KnowledgeClient } from "./knowledge-client";
 
-export const instant = false;
 
 export default async function Page() {
-  await io();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

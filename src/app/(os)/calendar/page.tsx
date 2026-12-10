@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import type { CalendarEvent } from "@/lib/schemas/productivity";
 import { CalendarClient } from "./calendar-client";
 
-export const instant = false;
 
 export default async function Page() {
   const supabase = await createClient();

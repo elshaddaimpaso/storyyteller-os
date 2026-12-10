@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { signUp } from "../actions";
 
-export const instant = false;
 
 export default async function Page({
   searchParams,

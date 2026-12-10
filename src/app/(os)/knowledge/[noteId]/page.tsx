@@ -1,10 +1,8 @@
 import { notFound, redirect } from "next/navigation";
-import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import type { Note, Tag, Source } from "@/lib/schemas/knowledge";
 import { NoteDetailClient } from "./note-detail-client";
 
-export const instant = false;
 
 export default async function Page({
   params,
@@ -12,7 +10,6 @@ export default async function Page({
   params: Promise<{ noteId: string }>;
 }) {
   const { noteId } = await params;
-  await io();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

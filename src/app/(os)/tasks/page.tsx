@@ -3,7 +3,6 @@ import { createClient } from "@/lib/supabase/server";
 import type { Task, Project } from "@/lib/schemas/productivity";
 import { TasksClient } from "./tasks-client";
 
-export const instant = false;
 
 export default async function Page() {
   const supabase = await createClient();

@@ -2,7 +2,6 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut, updateDisplayName } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 
-export const instant = false;
 
 export default async function Page({
   searchParams,
@@ -51,7 +50,7 @@ export default async function Page({
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">User ID</dt>
-            <dd className="font-mono">{user.id}</dd>
+            <dd className="font-mono text-[10px]">{user.id}</dd>
           </div>
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Timezone</dt>
@@ -77,6 +76,17 @@ export default async function Page({
             Save
           </Button>
         </form>
+      </section>
+
+      <section className="space-y-3 rounded-lg border bg-card p-4">
+        <h2 className="text-sm font-semibold">Data</h2>
+        <p className="text-xs text-muted-foreground">
+          Download a complete JSON backup of every record in your STORY OS
+          account. Store it somewhere safe.
+        </p>
+        <a href="/settings/export" download>
+          <Button variant="outline">Export all data (JSON)</Button>
+        </a>
       </section>
 
       <section className="space-y-3 rounded-lg border bg-card p-4">
