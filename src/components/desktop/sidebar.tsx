@@ -9,31 +9,46 @@ export function Sidebar() {
   const pathname = usePathname();
 
   return (
-    <aside className="hidden w-56 shrink-0 border-r bg-background md:flex md:flex-col">
-      <nav className="flex flex-1 flex-col gap-6 overflow-y-auto p-3 text-sm">
+    <aside className="hidden w-60 shrink-0 border-r bg-background md:flex md:flex-col">
+      <nav className="flex flex-1 flex-col gap-7 overflow-y-auto p-3 pt-4 text-sm">
         {navGroups.map((group) => (
           <div key={group.label}>
-            <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1.5 px-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70">
               {group.label}
             </div>
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active =
-                  pathname === item.href || pathname.startsWith(item.href + "/");
+                  pathname === item.href ||
+                  pathname.startsWith(item.href + "/");
                 const Icon = item.icon;
                 return (
                   <li key={item.href}>
                     <Link
                       href={item.href}
                       className={cn(
-                        "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
+                        "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] transition-colors duration-150",
                         active
-                          ? "bg-accent text-accent-foreground"
+                          ? "bg-accent text-foreground"
                           : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"
                       )}
                     >
-                      <Icon className="size-4" />
-                      <span>{item.label}</span>
+                      {active && (
+                        <span
+                          aria-hidden
+                          className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-accent-blue"
+                        />
+                      )}
+                      <Icon
+                        className={cn(
+                          "size-4 shrink-0",
+                          active && "text-accent-blue"
+                        )}
+                        strokeWidth={active ? 2 : 1.75}
+                      />
+                      <span className={active ? "font-medium" : ""}>
+                        {item.label}
+                      </span>
                     </Link>
                   </li>
                 );

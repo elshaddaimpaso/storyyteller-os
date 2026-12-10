@@ -27,18 +27,20 @@ export function MobileNav() {
         aria-label="Open navigation"
         onClick={() => setOpen(true)}
       >
-        <Menu className="size-4" />
+        <Menu className="size-4" strokeWidth={1.75} />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-64 p-0">
           <SheetHeader className="border-b p-4">
-            <SheetTitle className="text-sm">STORY OS</SheetTitle>
+            <SheetTitle className="font-serif text-sm tracking-tight">
+              STORY OS
+            </SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-6 overflow-y-auto p-3 text-sm">
             {navGroups.map((group) => (
               <div key={group.label}>
-                <div className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1.5 px-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground/70">
                   {group.label}
                 </div>
                 <ul className="space-y-0.5">
@@ -53,14 +55,25 @@ export function MobileNav() {
                           href={item.href}
                           onClick={() => setOpen(false)}
                           className={cn(
-                            "flex items-center gap-2 rounded-md px-2 py-1.5",
+                            "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] transition-colors",
                             active
-                              ? "bg-accent text-accent-foreground"
-                              : "text-muted-foreground hover:bg-accent/50"
+                              ? "bg-accent text-foreground"
+                              : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
                           )}
                         >
-                          <Icon className="size-4" />
-                          {item.label}
+                          {active && (
+                            <span
+                              aria-hidden
+                              className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-foreground/70"
+                            />
+                          )}
+                          <Icon
+                            className="size-4 shrink-0"
+                            strokeWidth={active ? 2 : 1.75}
+                          />
+                          <span className={active ? "font-medium" : ""}>
+                            {item.label}
+                          </span>
                         </Link>
                       </li>
                     );

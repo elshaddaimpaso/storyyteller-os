@@ -1,9 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listPrayers, togglePrayerAnswered } from "@/lib/queries/spiritual";
 import type { Prayer } from "@/lib/schemas/spiritual";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PriorityBadge } from "@/components/ui/priority-badge";
 
 export function SpiritualSnapshot({
   initialPrayers,
@@ -34,45 +37,55 @@ export function SpiritualSnapshot({
   const active = prayers.filter((p) => !p.answered).slice(0, 3);
 
   return (
-    <section className="rounded-lg border bg-card p-4 md:col-span-2">
-      <div className="mb-2 flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Spiritual</h2>
-        <span className="text-xs text-muted-foreground">
-          {hasReflectionToday ? "Reflected today ✓" : "No reflection today"}
-        </span>
+    <section className="flex flex-col rounded-xl border bg-card p-5 shadow-soft">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold tracking-tight">Spiritual</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Active prayers and today&apos;s reflection
+          </p>
+        </div>
+        <PriorityBadge tone={hasReflectionToday ? "success" : "default"}>
+          {hasReflectionToday ? "Reflected" : "Pending"}
+        </PriorityBadge>
       </div>
 
       {active.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
-          No active prayers.{" "}
-          <Link
-            href="/spiritual"
-            className="underline-offset-2 hover:underline"
-          >
-            Add one →
-          </Link>
-        </p>
+        <EmptyState
+          icon={Sparkles}
+          title="No active prayers"
+          hint="Record what you're bringing before God."
+          action={
+            <Link
+              href="/spiritual"
+              className="text-xs font-medium text-accent-purple underline-offset-2 hover:underline"
+            >
+              Add one →
+            </Link>
+          }
+        />
       ) : (
-        <ul className="space-y-1">
+        <ul className="space-y-1.5">
           {active.map((p) => (
-            <li key={p.id} className="flex items-center gap-2 text-sm">
+            <li key={p.id} className="flex items-center gap-2.5 text-sm">
               <input
                 type="checkbox"
                 checked={false}
                 onChange={() =>
                   toggleMut.mutate({ id: p.id, answered: true })
                 }
-                className="size-4"
+                className="size-4 accent-[var(--accent-green)]"
                 aria-label="Mark as answered"
               />
-              <span>{p.title}</span>
+              <span className="min-w-0 flex-1 truncate">{p.title}</span>
             </li>
           ))}
         </ul>
       )}
+
       <Link
         href="/spiritual"
-        className="mt-3 inline-block text-xs text-muted-foreground underline-offset-2 hover:underline"
+        className="mt-4 inline-block text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
       >
         Open spiritual →
       </Link>
