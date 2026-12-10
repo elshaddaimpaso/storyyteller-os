@@ -1,14 +1,14 @@
-import { FolderKanban } from "lucide-react";
-import { ModulePlaceholder } from "@/components/desktop/module-placeholder";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { listProjectsWithStats } from "@/lib/queries/projects";
+import { ProjectsClient } from "./projects-client";
 
+export default async function Page() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
 
-export default function Page() {
-  return (
-    <ModulePlaceholder
-      title="Projects"
-      description="Longer-running undertakings with objectives, milestones, tasks and end-of-project reviews."
-      milestone="Milestone 3"
-      icon={FolderKanban}
-    />
-  );
+  const projects = await listProjectsWithStats();
+
+  return <ProjectsClient initialProjects={projects} />;
 }
