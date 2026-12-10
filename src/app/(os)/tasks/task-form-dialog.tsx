@@ -1,10 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createTask, updateTask } from "@/lib/queries/tasks";
+import { createTask, updateTask } from "@/lib/local-db/task-repository";
+import type { LocalTask } from "@/lib/local-db/db";
 import type {
-  Task,
   Project,
   TaskStatus,
   TaskPriority,
@@ -22,16 +21,18 @@ function toLocalInput(iso: string | null): string {
 }
 
 export function TaskFormDialog({
+  userId,
   onClose,
   initial,
   projects,
 }: {
+  userId: string;
   onClose: () => void;
-  initial: Task | null;
+  initial: LocalTask | null;
   projects: Project[];
 }) {
-  const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [status, setStatus] = useState<TaskStatus>(initial?.status ?? "todo");
@@ -41,37 +42,11 @@ export function TaskFormDialog({
   const [dueAt, setDueAt] = useState(toLocalInput(initial?.due_at ?? null));
   const [projectId, setProjectId] = useState(initial?.project_id ?? "");
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["tasks"] });
-
-  const createMut = useMutation({
-    mutationFn: createTask,
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  const updateMut = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: Parameters<typeof updateTask>[1];
-    }) => updateTask(id, input),
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  const submitting = createMut.isPending || updateMut.isPending;
-
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSubmitting(true);
+    
     const input = {
       title: title.trim(),
       description: description.trim() || null,
@@ -79,9 +54,23 @@ export function TaskFormDialog({
       priority,
       due_at: dueAt ? new Date(dueAt).toISOString() : null,
       project_id: projectId || null,
+      scheduled_start: null,
+      scheduled_end: null,
+      estimated_minutes: null,
     };
-    if (initial) updateMut.mutate({ id: initial.id, input });
-    else createMut.mutate(input);
+
+    try {
+      if (initial) {
+        await updateTask(userId, initial.id, input);
+      } else {
+        await createTask(userId, input);
+      }
+      onClose();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save task");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
