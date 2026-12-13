@@ -70,8 +70,11 @@ export async function resetPassword(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get("email") ?? "");
   
+  // Use the environment variable, or fall back to the production URL if missing
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://storyyos.vercel.app";
+  
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/update-password`,
+    redirectTo: `${siteUrl}/update-password`,
   });
 
   if (error) {
