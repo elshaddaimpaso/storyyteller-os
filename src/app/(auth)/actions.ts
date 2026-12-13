@@ -65,3 +65,31 @@ export async function updateDisplayName(formData: FormData) {
   revalidatePath("/settings");
   redirect("/settings?message=" + encodeURIComponent("Profile updated."));
 }
+
+export async function resetPassword(formData: FormData) {
+  const supabase = await createClient();
+  const email = String(formData.get("email") ?? "");
+  
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/update-password`,
+  });
+
+  if (error) {
+    redirect("/forgot-password?error=" + encodeURIComponent(error.message));
+  }
+  
+  redirect("/forgot-password?message=" + encodeURIComponent("Check your email for a password reset link."));
+}
+
+export async function updatePassword(formData: FormData) {
+  const supabase = await createClient();
+  const password = String(formData.get("password") ?? "");
+  
+  const { error } = await supabase.auth.updateUser({ password });
+
+  if (error) {
+    redirect("/update-password?error=" + encodeURIComponent(error.message));
+  }
+  
+  redirect("/command-centre");
+}
