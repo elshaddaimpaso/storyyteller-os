@@ -33,6 +33,12 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
         group: "Workspace",
       },
       {
+        label: "Study",
+        href: "/study",
+        icon: GraduationCap,
+        group: "Workspace",
+      },
+      {
         label: "Insights",
         href: "/insights",
         icon: BarChart3,
@@ -67,10 +73,10 @@ export const allNavItems: NavItem[] = navGroups.flatMap((g) => g.items);
 
 export const dockItems: NavItem[] = [
   "/command-centre",
+  "/study",
   "/tasks",
   "/calendar",
   "/knowledge",
-  "/notifications",
 ]
   .map((href) => allNavItems.find((i) => i.href === href))
   .filter((i): i is NavItem => Boolean(i));
