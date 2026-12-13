@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { GlassCard } from "./glass-card";
 
 export type Accent =
   | "blue"
@@ -17,7 +18,7 @@ export const accentIconBg: Record<Accent, string> = {
   amber: "bg-accent-amber/10 text-accent-amber",
   rose: "bg-accent-rose/10 text-accent-rose",
   cyan: "bg-accent-cyan/10 text-accent-cyan",
-  neutral: "bg-muted text-muted-foreground",
+  neutral: "bg-white/5 text-muted-foreground",
 };
 
 export const accentText: Record<Accent, string> = {
@@ -46,15 +47,40 @@ export function StatCard({
   hint,
   icon: Icon,
   accent = "neutral",
+  highlight = false,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   icon: LucideIcon;
   accent?: Accent;
+  highlight?: boolean;
 }) {
+  if (highlight) {
+    return (
+      <GlassCard className="relative overflow-hidden border-none bg-[var(--accent-primary)] p-5 shadow-[0_0_40px_-10px_var(--accent-primary)]">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-black/60">
+            {label}
+          </p>
+          <Icon className="size-4 text-black/60" strokeWidth={2} />
+        </div>
+        <div className="mt-6">
+          <p className="font-mono text-4xl font-semibold leading-none tabular-nums text-black">
+            {value}
+          </p>
+          {hint && (
+            <p className="mt-2 text-xs font-medium leading-snug text-black/70">
+              {hint}
+            </p>
+          )}
+        </div>
+      </GlassCard>
+    );
+  }
+
   return (
-    <div className="flex flex-col justify-between rounded-xl border bg-card p-5 shadow-soft transition-colors hover:border-border/80">
+    <GlassCard className="flex flex-col justify-between p-5 transition-colors hover:border-white/20">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {label}
@@ -84,6 +110,6 @@ export function StatCard({
           </p>
         )}
       </div>
-    </div>
+    </GlassCard>
   );
 }

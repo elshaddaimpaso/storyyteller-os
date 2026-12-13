@@ -3,7 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { TasksClient } from "./tasks-client";
 import type { Project } from "@/lib/schemas/productivity";
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ new?: string }>;
+}) {
+  const { new: isNew } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
@@ -14,6 +19,7 @@ export default async function Page() {
     <TasksClient 
       userId={user.id} 
       projects={(projects ?? []) as Project[]} 
+      isNew={isNew === "true"}
     />
   );
 }

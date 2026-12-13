@@ -20,15 +20,16 @@ const statusLabels: Record<TaskStatus, string> = {
 export function TasksClient({
   userId,
   projects,
+  isNew = false,
 }: {
   userId: string;
   projects: Project[];
+  isNew?: boolean;
 }) {
-  const [showForm, setShowForm] = useState(false);
+  const [showForm, setShowForm] = useState(isNew);
   const [editing, setEditing] = useState<LocalTask | null>(null);
   const [filter, setFilter] = useState<"all" | TaskStatus>("all");
 
-  // Trigger sync on mount and when coming back online
   useEffect(() => {
     syncNow(userId).catch(console.error);
     const handleOnline = () => syncNow(userId).catch(console.error);
@@ -36,11 +37,10 @@ export function TasksClient({
     return () => window.removeEventListener("online", handleOnline);
   }, [userId]);
 
-  // Read live from local IndexedDB
   const tasks = useLiveQuery(
     () => db.tasks.where("user_id").equals(userId).filter(t => t._sync_status !== "deleted").toArray(),
     [userId],
-    [] // default value while loading
+    []
   );
 
   const filtered = filter === "all" ? tasks : tasks.filter((t) => t.status === filter);

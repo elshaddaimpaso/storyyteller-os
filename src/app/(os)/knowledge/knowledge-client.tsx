@@ -29,10 +29,16 @@ const collectionOrder: (NoteCollection | "all")[] = [
   "reflections",
 ];
 
-export function KnowledgeClient({ initialNotes }: { initialNotes: Note[] }) {
+export function KnowledgeClient({ 
+  initialNotes,
+  isNew = false,
+}: { 
+  initialNotes: Note[];
+  isNew?: boolean;
+}) {
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<NoteCollection | null>(null);
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(isNew);
 
   const { data: notes = initialNotes } = useQuery({
     queryKey: ["notes", { query, collection }],
