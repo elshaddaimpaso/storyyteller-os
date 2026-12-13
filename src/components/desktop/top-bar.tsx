@@ -8,6 +8,7 @@ import { MobileNav } from "./mobile-nav";
 import { NotificationsBell } from "./notifications-bell";
 import { signOut } from "@/app/(auth)/actions";
 import type { Notification } from "@/lib/schemas/notifications";
+import { GlassCard } from "@/components/ui/glass-card";
 
 export function TopBar({
   userEmail,
@@ -34,8 +35,7 @@ export function TopBar({
   }, []);
 
   const timeLabel =
-    now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ??
-    "--:--";
+    now?.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) ?? "--:--";
   const dateLabel =
     now?.toLocaleDateString([], {
       weekday: "short",
@@ -47,22 +47,10 @@ export function TopBar({
   const initial = shortName.slice(0, 1).toUpperCase();
 
   return (
-    <header className="flex h-14 items-center gap-3 border-b bg-background/85 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <GlassCard className="flex h-14 shrink-0 items-center gap-3 px-4">
       <MobileNav />
 
-      <div className="flex items-baseline gap-3">
-        <span className="text-[15px] font-semibold tracking-tight">
-          STORY OS
-        </span>
-        <span className="hidden text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70 lg:inline">
-          Think · Learn · Build · Live
-        </span>
-      </div>
-
-      <div className="ml-2 hidden items-center gap-3 text-xs text-muted-foreground md:flex">
-        <span aria-hidden className="text-border">
-          ·
-        </span>
+      <div className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">
         <span>{dateLabel}</span>
         <span className="font-mono tabular-nums">{timeLabel}</span>
       </div>
@@ -70,12 +58,12 @@ export function TopBar({
       <div className="ml-auto flex items-center gap-1.5">
         <button
           onClick={() => setLauncherOpen(true)}
-          className="hidden items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:flex"
+          className="hidden items-center gap-2 rounded-xl border border-white/5 bg-black/20 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground md:flex"
           aria-label="Open app launcher"
         >
           <Search className="size-3.5" strokeWidth={1.75} />
           <span>Search</span>
-          <kbd className="rounded border bg-muted px-1 py-px font-mono text-[10px] text-muted-foreground">
+          <kbd className="rounded bg-white/10 px-1 py-px font-mono text-[10px]">
             ⌘K
           </kbd>
         </button>
@@ -85,7 +73,7 @@ export function TopBar({
           initialCount={initialUnreadCount}
         />
 
-        <div className="mx-1 h-6 w-px bg-border" aria-hidden />
+        <div className="mx-1 h-6 w-px bg-white/10" aria-hidden />
 
         <div className="flex items-center gap-2">
           <div className="hidden flex-col items-end pr-0.5 md:flex">
@@ -98,7 +86,7 @@ export function TopBar({
           </div>
           <div
             aria-hidden
-            className="flex size-8 items-center justify-center rounded-full border bg-muted text-[11px] font-semibold text-foreground"
+            className="flex size-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-[11px] font-semibold text-foreground"
           >
             {initial}
           </div>
@@ -116,6 +104,6 @@ export function TopBar({
           </Button>
         </form>
       </div>
-    </header>
+    </GlassCard>
   );
 }

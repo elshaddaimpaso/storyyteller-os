@@ -28,7 +28,7 @@ export default async function OSLayout({
   ]);
 
   return (
-    <div className="flex h-dvh flex-col bg-background text-foreground">
+    <div className="flex h-dvh w-full overflow-hidden bg-transparent p-2 md:p-4 gap-2 md:gap-4">
       {/* Accessibility: Skip to content link */}
       <a
         href="#main-content"
@@ -37,21 +37,30 @@ export default async function OSLayout({
         Skip to content
       </a>
 
-      <TopBar
-        userEmail={user.email ?? ""}
-        displayName={profileRes.data?.display_name ?? ""}
-        initialNotifications={unread.notifications}
-        initialUnreadCount={unread.count}
-      />
+      {/* Left Sidebar */}
+      <Sidebar />
 
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar />
-        <main id="main-content" className="flex-1 overflow-y-auto">
+      {/* Center Column (TopBar + Main Content) */}
+      <div className="flex flex-1 flex-col gap-2 md:gap-4 min-w-0">
+        <TopBar
+          userEmail={user.email ?? ""}
+          displayName={profileRes.data?.display_name ?? ""}
+          initialNotifications={unread.notifications}
+          initialUnreadCount={unread.count}
+        />
+        
+        <main 
+          id="main-content" 
+          className="flex-1 overflow-y-auto overflow-x-hidden rounded-2xl relative"
+        >
           {children}
         </main>
-        <ContextPanel />
       </div>
 
+      {/* Right Context Panel */}
+      <ContextPanel />
+
+      {/* Floating Dock */}
       <Dock />
       <AppLauncher />
     </div>

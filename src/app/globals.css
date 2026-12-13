@@ -25,104 +25,81 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --color-accent-blue: var(--accent-blue);
-  --color-accent-green: var(--accent-green);
-  --color-accent-purple: var(--accent-purple);
-  --color-accent-amber: var(--accent-amber);
-  --color-accent-rose: var(--accent-rose);
-  --color-accent-cyan: var(--accent-cyan);
+  /* Dynamic Accent Tokens */
+  --color-brand: var(--accent-primary);
+  --color-brand-foreground: var(--accent-foreground);
 
   --font-sans: var(--font-inter);
   --font-mono: var(--font-jetbrains-mono);
-
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-
-  --shadow-soft: 0 1px 2px 0 rgb(0 0 0 / 0.2), 0 4px 16px -4px rgb(0 0 0 / 0.25);
-  --shadow-lift: 0 8px 24px -6px rgb(0 0 0 / 0.35), 0 24px 64px -12px rgb(0 0 0 / 0.35);
 }
-
-/* Dark-first. To add light theme later, add a `.light` block with
-   equivalent tokens and swap `className="dark"` on <html>. */
 
 :root {
   --radius: 0.75rem;
+  
+  /* Defaults (Light Mode) */
+  --background: #f4f4f5;
+  --foreground: #18181b;
+  --card: #ffffff;
+  --card-foreground: #18181b;
+  --popover: #ffffff;
+  --popover-foreground: #18181b;
+  --primary: #18181b;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #71717a;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e4e4e7;
+  --input: #e4e4e7;
+  --ring: #18181b;
 
-  --background: #111318;
-  --foreground: #F3F4F6;
+  /* Appearance Variables (Updated by JS) */
+  --accent-primary: #a3e635;
+  --accent-foreground: #000000;
+  --glass-opacity: 0.6;
+  --glass-blur: 16px;
+}
 
-  --card: #191D26;
-  --card-foreground: #F3F4F6;
-  --popover: #252B36;
-  --popover-foreground: #F3F4F6;
-
-  --primary: #F3F4F6;
-  --primary-foreground: #111318;
-
-  --secondary: #252B36;
-  --secondary-foreground: #F3F4F6;
-
-  --muted: #252B36;
-  --muted-foreground: #9CA3AF;
-
-  --accent: #252B36;
-  --accent-foreground: #F3F4F6;
-
-  --destructive: #FB7185;
-  --destructive-foreground: #111318;
-
-  --border: #303744;
-  --input: #303744;
-  --ring: #60A5FA;
-
-  --accent-blue: #60A5FA;
-  --accent-green: #34D399;
-  --accent-purple: #A78BFA;
-  --accent-amber: #FBBF24;
-  --accent-rose: #FB7185;
-  --accent-cyan: #22D3EE;
-
-  /* chart tokens — mapped to accent palette for shadcn consistency */
-  --chart-1: #60A5FA;
-  --chart-2: #34D399;
-  --chart-3: #A78BFA;
-  --chart-4: #FBBF24;
-  --chart-5: #22D3EE;
+.dark {
+  /* Dark Mode (Reference Image Style) */
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --card: #18181b;
+  --card-foreground: #f4f4f5;
+  --popover: #18181b;
+  --popover-foreground: #f4f4f5;
+  --primary: #f4f4f5;
+  --primary-foreground: #18181b;
+  --secondary: #27272a;
+  --secondary-foreground: #f4f4f5;
+  --muted: #27272a;
+  --muted-foreground: #a1a1aa;
+  --accent: #27272a;
+  --accent-foreground: #f4f4f5;
+  --destructive: #7f1d1d;
+  --destructive-foreground: #f4f4f5;
+  --border: #27272a;
+  --input: #27272a;
+  --ring: #a1a1aa;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
-  html {
-    @apply font-sans;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
-  }
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "ss01", "cv11";
-  }
-  ::selection {
-    @apply bg-accent-blue/30 text-foreground;
-  }
-  /* scrollbar */
-  ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #303744;
-    border-radius: 999px;
-    border: 2px solid var(--background);
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #3e4757;
+    /* Apply the dynamic background image */
+    background-image: var(--bg-image);
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    /* Add a dark overlay so text is always readable */
+    background-blend-mode: overlay;
+    background-color: color-mix(in srgb, var(--background) 85%, transparent);
   }
 }

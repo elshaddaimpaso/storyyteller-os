@@ -1,14 +1,16 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { signOut, updateDisplayName } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
-
+import { GlassCard } from "@/components/ui/glass-card";
+import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
 
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; message?: string }>;
+  searchParams: Promise<{ error?: string; message?: string; tab?: string }>;
 }) {
-  const { error, message } = await searchParams;
+  const { error, message, tab = "profile" } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -22,12 +24,36 @@ export default async function Page({
     .single();
 
   return (
-    <div className="mx-auto max-w-xl space-y-8 px-6 py-10">
+    <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Profile and account for the authenticated owner.
+          Manage your personal environment.
         </p>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 border-b border-white/10 pb-px">
+        <Link
+          href="/settings?tab=profile"
+          className={`px-3 py-2 text-sm font-medium transition-colors border-b-2 ${
+            tab === "profile"
+              ? "border-[var(--accent-primary)] text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Profile
+        </Link>
+        <Link
+          href="/settings?tab=appearance"
+          className={`px-3 py-2 text-sm font-medium transition-colors border-b-2 ${
+            tab === "appearance"
+              ? "border-[var(--accent-primary)] text-foreground"
+              : "border-transparent text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Appearance
+        </Link>
       </div>
 
       {error && (
@@ -41,62 +67,60 @@ export default async function Page({
         </p>
       )}
 
-      <section className="space-y-3 rounded-lg border bg-card p-4">
-        <h2 className="text-sm font-semibold">Profile</h2>
-        <dl className="space-y-1 text-xs">
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Email</dt>
-            <dd>{user.email}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">User ID</dt>
-            <dd className="font-mono text-[10px]">{user.id}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Timezone</dt>
-            <dd>{profile?.timezone ?? "—"}</dd>
-          </div>
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Currency</dt>
-            <dd>{profile?.currency ?? "—"}</dd>
-          </div>
-        </dl>
-      </section>
+      {/* Render both, hide the inactive one */}
+      <div className={tab === "profile" ? "block space-y-6" : "hidden"}>
+        <GlassCard className="p-5">
+          <h2 className="text-sm font-semibold mb-4">Account</h2>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
+              <dt className="text-muted-foreground">Email</dt>
+              <dd>{user.email}</dd>
+            </div>
+            <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
+              <dt className="text-muted-foreground">User ID</dt>
+              <dd className="font-mono text-xs">{user.id}</dd>
+            </div>
+          </dl>
+        </GlassCard>
 
-      <section className="space-y-3 rounded-lg border bg-card p-4">
-        <h2 className="text-sm font-semibold">Display name</h2>
-        <form action={updateDisplayName} className="flex gap-2">
-          <input
-            name="display_name"
-            defaultValue={profile?.display_name ?? ""}
-            placeholder="Your name"
-            className="flex-1 rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
-          <Button type="submit" variant="outline">
-            Save
-          </Button>
-        </form>
-      </section>
+        <GlassCard className="p-5">
+          <h2 className="text-sm font-semibold mb-4">Display name</h2>
+          <form action={updateDisplayName} className="flex gap-2">
+            <input
+              name="display_name"
+              defaultValue={profile?.display_name ?? ""}
+              placeholder="Your name"
+              className="flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[var(--accent-primary)]"
+            />
+            <Button type="submit" variant="outline" className="border-white/10">
+              Save
+            </Button>
+          </form>
+        </GlassCard>
 
-      <section className="space-y-3 rounded-lg border bg-card p-4">
-        <h2 className="text-sm font-semibold">Data</h2>
-        <p className="text-xs text-muted-foreground">
-          Download a complete JSON backup of every record in your STORY OS
-          account. Store it somewhere safe.
-        </p>
-        <a href="/settings/export" download>
-          <Button variant="outline">Export all data (JSON)</Button>
-        </a>
-      </section>
+        <GlassCard className="p-5">
+          <h2 className="text-sm font-semibold mb-2">Data</h2>
+          <p className="text-xs text-muted-foreground mb-4">
+            Download a complete JSON backup of every record in your account.
+          </p>
+          <a href="/settings/export" download>
+            <Button variant="outline" className="border-white/10">Export all data (JSON)</Button>
+          </a>
+        </GlassCard>
 
-      <section className="space-y-3 rounded-lg border bg-card p-4">
-        <h2 className="text-sm font-semibold">Session</h2>
-        <form action={signOut}>
-          <Button type="submit" variant="outline">
-            Sign out
-          </Button>
-        </form>
-      </section>
+        <GlassCard className="p-5">
+          <h2 className="text-sm font-semibold mb-4">Session</h2>
+          <form action={signOut}>
+            <Button type="submit" variant="outline" className="border-white/10 text-destructive hover:text-destructive">
+              Sign out
+            </Button>
+          </form>
+        </GlassCard>
+      </div>
+
+      <div className={tab === "appearance" ? "block space-y-6" : "hidden"}>
+        <AppearanceSettingsWrapper />
+      </div>
     </div>
   );
 }

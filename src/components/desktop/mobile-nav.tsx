@@ -23,17 +23,17 @@ export function MobileNav() {
       <Button
         variant="ghost"
         size="icon"
-        className="md:hidden"
+        className="md:hidden text-foreground"
         aria-label="Open navigation"
         onClick={() => setOpen(true)}
       >
-        <Menu className="size-4" strokeWidth={1.75} />
+        <Menu className="size-5" strokeWidth={1.75} />
       </Button>
 
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="left" className="w-64 p-0">
-          <SheetHeader className="border-b p-4">
-            <SheetTitle className="font-serif text-sm tracking-tight">
+        <SheetContent side="left" className="w-64 p-0 border-r-white/10 bg-background/80 backdrop-blur-xl">
+          <SheetHeader className="border-b border-white/5 p-4">
+            <SheetTitle className="text-sm font-semibold tracking-tight">
               STORY OS
             </SheetTitle>
           </SheetHeader>
@@ -55,16 +55,16 @@ export function MobileNav() {
                           href={item.href}
                           onClick={() => setOpen(false)}
                           className={cn(
-                            "group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] transition-colors",
+                            "group relative flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13.5px] transition-colors",
                             active
-                              ? "bg-accent text-foreground"
-                              : "text-muted-foreground hover:bg-accent/40 hover:text-foreground"
+                              ? "bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]"
+                              : "text-muted-foreground hover:bg-white/5 hover:text-foreground"
                           )}
                         >
                           {active && (
                             <span
                               aria-hidden
-                              className="absolute inset-y-1.5 left-0 w-0.5 rounded-full bg-foreground/70"
+                              className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[var(--accent-primary)]"
                             />
                           )}
                           <Icon

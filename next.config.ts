@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["192.168.1.154"],
+  // Added the new IP here
+  allowedDevOrigins: ["192.168.185.245", "192.168.1.154"],
   turbopack: {
     rules: {
       "*.css": {
