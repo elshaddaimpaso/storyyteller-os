@@ -100,6 +100,7 @@ export function FinanceClient({
           defaultCurrency={defaultCurrency}
           categories={categories}
           budgets={budgets}
+          transactions={transactions}
         />
       )}
       {tab === "goals" && (

@@ -2,8 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { db } from "@/lib/local-db/db";
-import { syncNow } from "@/lib/local-db/sync";
+import {
+  createTransaction,
+  updateTransaction,
+} from "@/lib/local-db/finance-repository";
 import type { LocalCategory, LocalTransaction } from "@/lib/local-db/db";
 import type { FinanceKind } from "@/lib/schemas/finance";
 import { Modal } from "@/components/desktop/dialog";
@@ -46,28 +48,16 @@ export function TransactionFormDialog({
     }
 
     try {
-      if (!initial) {
-        const id = crypto.randomUUID ? crypto.randomUUID() : "xxxx-xxxx";
-        const tx = {
-          id,
-          user_id: userId,
-          category_id: categoryId || null,
-          kind,
-          amount: amt.toString(),
-          currency: currency.trim().toUpperCase(),
-          occurred_on: occurredOn,
-          notes: notes.trim() || null,
-          deleted_at: null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          _sync_status: "pending" as const,
-        };
-        await db.transaction("rw", db.transactions, db.sync_queue, async () => {
-          await db.transactions.add(tx);
-          await db.sync_queue.add({ type: "CREATE", table: "transactions", payload: tx, timestamp: Date.now() });
-        });
-        syncNow(userId).catch(console.error);
-      }
+      const input = {
+        category_id: categoryId || null,
+        kind,
+        amount: amt,
+        currency: currency.trim().toUpperCase(),
+        occurred_on: occurredOn,
+        notes: notes.trim() || null,
+      };
+      if (initial) await updateTransaction(userId, initial.id, input);
+      else await createTransaction(userId, input);
       onClose();
       router.refresh();
     } catch (err: unknown) {
@@ -110,6 +100,10 @@ export function TransactionFormDialog({
         <div>
           <label className="text-xs font-medium">Date</label>
           <input required type="date" value={occurredOn} onChange={(e) => setOccurredOn(e.target.value)} className="mt-1 w-full rounded border p-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs font-medium">Notes (optional)</label>
+          <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} className="mt-1 w-full rounded border p-2 text-sm" rows={3} />
         </div>
         <Button type="submit" disabled={submitting} className="w-full">{submitting ? "Saving..." : "Save"}</Button>
       </form>

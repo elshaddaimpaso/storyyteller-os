@@ -1,33 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   createBudget,
   updateBudget,
-} from "@/lib/queries/finance";
-import type {
-  FinanceCategory,
-  BudgetWithSpent,
-} from "@/lib/schemas/finance";
+} from "@/lib/local-db/finance-repository";
+import type { LocalBudget, LocalCategory } from "@/lib/local-db/db";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
 
 export function BudgetFormDialog({
+  userId,
   onClose,
   initial,
   currentMonth,
   defaultCurrency,
   categories,
 }: {
+  userId: string;
   onClose: () => void;
-  initial: BudgetWithSpent | null;
+  initial: LocalBudget | null;
   currentMonth: string;
   defaultCurrency: string;
-  categories: FinanceCategory[];
+  categories: LocalCategory[];
 }) {
-  const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [categoryId, setCategoryId] = useState(
     initial?.category_id ?? categories[0]?.id ?? ""
   );
@@ -36,49 +34,32 @@ export function BudgetFormDialog({
   );
   const [currency, setCurrency] = useState(initial?.currency ?? defaultCurrency);
 
-  const invalidate = () =>
-    qc.invalidateQueries({ queryKey: ["budgets", currentMonth] });
-
-  const createMut = useMutation({
-    mutationFn: createBudget,
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-  const updateMut = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: Parameters<typeof updateBudget>[1];
-    }) => updateBudget(id, input),
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  const submitting = createMut.isPending || updateMut.isPending;
-
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const amt = Number(limit);
     if (!Number.isFinite(amt) || amt < 0) {
       return setError("Limit must be a non-negative number.");
     }
+    if (!categoryId) return setError("Choose a category.");
+    if (!currency.trim()) return setError("Enter a currency.");
+
     const input = {
       category_id: categoryId,
       month: currentMonth,
       limit_amount: amt,
       currency: currency.trim().toUpperCase(),
     };
-    if (initial) updateMut.mutate({ id: initial.id, input });
-    else createMut.mutate(input);
+    setSubmitting(true);
+    try {
+      if (initial) await updateBudget(userId, initial.id, input);
+      else await createBudget(userId, input);
+      onClose();
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Failed to save budget.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -96,6 +77,7 @@ export function BudgetFormDialog({
         <div>
           <label className="text-xs font-medium">Category</label>
           <select
+            required
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             disabled={!!initial}
@@ -124,6 +106,7 @@ export function BudgetFormDialog({
           <div>
             <label className="text-xs font-medium">Currency</label>
             <input
+              required
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
               className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"

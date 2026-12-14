@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import type { LocalCategory, LocalTransaction } from "@/lib/local-db/db";
+import { deleteTransaction } from "@/lib/local-db/finance-repository";
 import { Button } from "@/components/ui/button";
 import { TransactionFormDialog } from "./transaction-form-dialog";
 import { CategoryFormDialog } from "./category-form-dialog";
@@ -19,8 +21,19 @@ export function TransactionsTab({
 }) {
   const [showTxForm, setShowTxForm] = useState<{ open: boolean; editing: LocalTransaction | null }>({ open: false, editing: null });
   const [showCatForm, setShowCatForm] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const catById = new Map(categories.map((c) => [c.id, c]));
+
+  async function handleDelete(transaction: LocalTransaction) {
+    if (!window.confirm("Delete this transaction?")) return;
+    setActionError(null);
+    try {
+      await deleteTransaction(userId, transaction.id);
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Failed to delete transaction.");
+    }
+  }
 
   return (
     <div className="space-y-4">
@@ -32,6 +45,8 @@ export function TransactionsTab({
         </div>
       </div>
 
+      {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+
       {transactions.length === 0 ? (
         <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">No transactions yet.</p>
       ) : (
@@ -41,10 +56,33 @@ export function TransactionsTab({
               <div>
                 <span className="font-medium">{t.category_id ? catById.get(t.category_id)?.name || "Unknown" : "Uncategorised"}</span>
                 <span className="ml-2 text-xs text-muted-foreground">{t.occurred_on}</span>
+                {t.notes && <p className="mt-1 text-xs text-muted-foreground">{t.notes}</p>}
               </div>
-              <span className={t.kind === "income" ? "text-green-700" : "text-red-700"}>
-                {t.kind === "income" ? "+" : "-"}{t.currency} {Number(t.amount).toFixed(2)}
-              </span>
+              <div className="flex items-center gap-3">
+                <span className={t.kind === "income" ? "text-green-700" : "text-red-700"}>
+                  {t.kind === "income" ? "+" : "-"}{t.currency} {Number(t.amount).toFixed(2)}
+                </span>
+                <div className="flex">
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Edit transaction"
+                    title="Edit transaction"
+                    onClick={() => setShowTxForm({ open: true, editing: t })}
+                  >
+                    <Pencil />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Delete transaction"
+                    title="Delete transaction"
+                    onClick={() => void handleDelete(t)}
+                  >
+                    <Trash2 className="text-destructive" />
+                  </Button>
+                </div>
+              </div>
             </li>
           ))}
         </ul>

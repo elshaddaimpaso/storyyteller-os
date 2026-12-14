@@ -1,26 +1,27 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  createSavingsGoal,
-  updateSavingsGoal,
-} from "@/lib/queries/finance";
-import type { SavingsGoal } from "@/lib/schemas/finance";
+  createGoal,
+  updateGoal,
+} from "@/lib/local-db/finance-repository";
+import type { LocalGoal } from "@/lib/local-db/db";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
 
 export function GoalFormDialog({
+  userId,
   onClose,
   initial,
   defaultCurrency,
 }: {
+  userId: string;
   onClose: () => void;
-  initial: SavingsGoal | null;
+  initial: LocalGoal | null;
   defaultCurrency: string;
 }) {
-  const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
   const [target, setTarget] = useState(
     initial ? String(Number(initial.target_amount)) : ""
@@ -31,42 +32,20 @@ export function GoalFormDialog({
   const [currency, setCurrency] = useState(initial?.currency ?? defaultCurrency);
   const [deadline, setDeadline] = useState(initial?.deadline ?? "");
 
-  const invalidate = () =>
-    qc.invalidateQueries({ queryKey: ["savings-goals"] });
-
-  const createMut = useMutation({
-    mutationFn: createSavingsGoal,
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-  const updateMut = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: Parameters<typeof updateSavingsGoal>[1];
-    }) => updateSavingsGoal(id, input),
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  const submitting = createMut.isPending || updateMut.isPending;
-
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     const tgt = Number(target);
-    const cur = Number(current) || 0;
+    const cur = Number(current);
+    if (!name.trim()) return setError("Enter a name.");
     if (!Number.isFinite(tgt) || tgt <= 0) {
       return setError("Target must be a positive number.");
     }
+    if (!Number.isFinite(cur) || cur < 0) {
+      return setError("Already saved must be a non-negative number.");
+    }
+    if (!currency.trim()) return setError("Enter a currency.");
+
     const input = {
       name: name.trim(),
       target_amount: tgt,
@@ -74,8 +53,16 @@ export function GoalFormDialog({
       currency: currency.trim().toUpperCase(),
       deadline: deadline || null,
     };
-    if (initial) updateMut.mutate({ id: initial.id, input });
-    else createMut.mutate(input);
+    setSubmitting(true);
+    try {
+      if (initial) await updateGoal(userId, initial.id, input);
+      else await createGoal(userId, input);
+      onClose();
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Failed to save savings goal.");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -129,6 +116,7 @@ export function GoalFormDialog({
           <div>
             <label className="text-xs font-medium">Currency</label>
             <input
+              required
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
               className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
