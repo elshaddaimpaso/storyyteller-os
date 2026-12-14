@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createNote, updateNote } from "@/lib/queries/knowledge";
-import type { Note, NoteCollection } from "@/lib/schemas/knowledge";
+import { createNote, updateNote } from "@/lib/local-db/note-repository";
+import type { LocalNote } from "@/lib/local-db/db";
+import type { NoteCollection } from "@/lib/schemas/knowledge";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -19,15 +19,17 @@ const collections: NoteCollection[] = [
 ];
 
 export function NoteFormDialog({
+  userId,
   onClose,
   initial,
 }: {
+  userId: string;
   onClose: () => void;
-  initial: Note | null;
+  initial: LocalNote | null;
 }) {
   const router = useRouter();
-  const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [title, setTitle] = useState(initial?.title ?? "");
   const [content, setContent] = useState(initial?.content ?? "");
   const [collection, setCollection] = useState<NoteCollection>(
@@ -35,49 +37,31 @@ export function NoteFormDialog({
   );
   const [isPinned, setIsPinned] = useState(initial?.is_pinned ?? false);
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["notes"] });
-    qc.invalidateQueries({ queryKey: ["note"] });
-  };
-
-  const createMut = useMutation({
-    mutationFn: createNote,
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      if (r.id) router.push(`/knowledge/${r.id}`);
-      onClose();
-    },
-  });
-
-  const updateMut = useMutation({
-    mutationFn: ({
-      id,
-      input,
-    }: {
-      id: string;
-      input: Parameters<typeof updateNote>[1];
-    }) => updateNote(id, input),
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  const submitting = createMut.isPending || updateMut.isPending;
-
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setSubmitting(true);
+    
     const input = {
       title: title.trim(),
       content,
       collection,
       is_pinned: isPinned,
     };
-    if (initial) updateMut.mutate({ id: initial.id, input });
-    else createMut.mutate(input);
+
+    try {
+      if (initial) {
+        await updateNote(userId, initial.id, input);
+        onClose();
+      } else {
+        const newNote = await createNote(userId, input);
+        onClose();
+        router.push(`/knowledge/${newNote.id}`);
+      }
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save note");
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -131,7 +115,7 @@ export function NoteFormDialog({
             value={content}
             onChange={(e) => setContent(e.target.value)}
             rows={14}
-            placeholder="Write freely. Markdown syntax is preserved as plain text for now."
+            placeholder="Write freely..."
             className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
           />
         </div>

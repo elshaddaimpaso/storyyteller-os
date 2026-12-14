@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useQuery } from "@tanstack/react-query";
-import { listNotes } from "@/lib/queries/knowledge";
-import type { Note, NoteCollection } from "@/lib/schemas/knowledge";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "@/lib/local-db/db";
+import { syncNow } from "@/lib/local-db/sync";
+import type { NoteCollection } from "@/lib/schemas/knowledge";
 import { Button } from "@/components/ui/button";
 import { NoteFormDialog } from "./note-form-dialog";
 
@@ -30,26 +31,39 @@ const collectionOrder: (NoteCollection | "all")[] = [
 ];
 
 export function KnowledgeClient({ 
-  initialNotes,
+  userId,
   isNew = false,
 }: { 
-  initialNotes: Note[];
+  userId: string;
   isNew?: boolean;
 }) {
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<NoteCollection | null>(null);
   const [showCreate, setShowCreate] = useState(isNew);
 
-  const { data: notes = initialNotes } = useQuery({
-    queryKey: ["notes", { query, collection }],
-    queryFn: () =>
-      listNotes({
-        query: query || undefined,
-        collection,
-      }),
-    initialData:
-      query === "" && collection === null ? initialNotes : undefined,
-  });
+  useEffect(() => {
+    syncNow(userId).catch(console.error);
+  }, [userId]);
+
+  const notes = useLiveQuery(
+    () => db.notes.where("user_id").equals(userId).filter(n => n._sync_status !== "deleted").toArray(),
+    [userId],
+    []
+  );
+
+  // Basic local filtering
+  const filtered = notes
+    .filter(n => collection === null || n.collection === collection)
+    .filter(n => {
+      if (!query) return true;
+      const q = query.toLowerCase();
+      return n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q);
+    })
+    .sort((a, b) => {
+      if (a.is_pinned && !b.is_pinned) return -1;
+      if (!a.is_pinned && b.is_pinned) return 1;
+      return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+    });
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
@@ -57,7 +71,7 @@ export function KnowledgeClient({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Knowledge</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {notes.length} note{notes.length === 1 ? "" : "s"}
+            {filtered.length} note{filtered.length === 1 ? "" : "s"}
           </p>
         </div>
         <Button onClick={() => setShowCreate(true)}>New note</Button>
@@ -89,7 +103,7 @@ export function KnowledgeClient({
         </div>
       </div>
 
-      {notes.length === 0 ? (
+      {filtered.length === 0 ? (
         <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
           {query || collection
             ? "No notes match your filters."
@@ -97,7 +111,7 @@ export function KnowledgeClient({
         </p>
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
-          {notes.map((n) => (
+          {filtered.map((n) => (
             <li key={n.id} className="p-3">
               <Link
                 href={`/knowledge/${n.id}`}
@@ -107,6 +121,9 @@ export function KnowledgeClient({
                   <span className="text-sm font-medium">{n.title}</span>
                   {n.is_pinned && (
                     <span className="text-xs text-muted-foreground">📌</span>
+                  )}
+                  {n._sync_status === "pending" && (
+                    <span className="text-[10px] text-accent-amber">Syncing...</span>
                   )}
                   <span className="ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
                     {collectionLabels[n.collection]}
@@ -129,6 +146,7 @@ export function KnowledgeClient({
       {showCreate && (
         <NoteFormDialog
           key="new-note"
+          userId={userId}
           initial={null}
           onClose={() => setShowCreate(false)}
         />

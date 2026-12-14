@@ -1,79 +1,60 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createCategory } from "@/lib/queries/finance";
+import { useRouter } from "next/navigation";
+import { db } from "@/lib/local-db/db";
+import { syncNow } from "@/lib/local-db/sync";
 import type { FinanceKind } from "@/lib/schemas/finance";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
 
-export function CategoryFormDialog({ onClose }: { onClose: () => void }) {
-  const qc = useQueryClient();
+export function CategoryFormDialog({ onClose, userId }: { onClose: () => void; userId: string }) {
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<FinanceKind>("expense");
 
-  const invalidate = () => {
-    qc.invalidateQueries({ queryKey: ["finance-categories"] });
-  };
-
-  const createMut = useMutation({
-    mutationFn: createCategory,
-    onSuccess: (r) => {
-      if (r.error) return setError(r.error);
-      invalidate();
-      onClose();
-    },
-  });
-
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setSubmitting(true);
     setError(null);
-    createMut.mutate({ name: name.trim(), kind });
+    try {
+      const id = crypto.randomUUID ? crypto.randomUUID() : "xxxx-xxxx";
+      const cat = {
+        id, user_id: userId, name: name.trim(), kind,
+        deleted_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        _sync_status: "pending" as const,
+      };
+      await db.transaction("rw", db.finance_categories, db.sync_queue, async () => {
+        await db.finance_categories.add(cat);
+        await db.sync_queue.add({ type: "CREATE", table: "finance_categories", payload: cat, timestamp: Date.now() });
+      });
+      syncNow(userId).catch(console.error);
+      onClose();
+      router.refresh();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to save");
+      setSubmitting(false);
+    }
   }
 
   return (
     <Modal open onClose={onClose} title="New category">
       <form onSubmit={handleSubmit} className="space-y-3">
-        {error && (
-          <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <p className="text-xs text-destructive">{error}</p>}
         <div>
           <label className="text-xs font-medium">Name</label>
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Food, Transport, Salary"
-            className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-          />
+          <input required value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded border p-2 text-sm" />
         </div>
         <div>
           <label className="text-xs font-medium">Kind</label>
-          <select
-            value={kind}
-            onChange={(e) => setKind(e.target.value as FinanceKind)}
-            className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-          >
+          <select value={kind} onChange={(e) => setKind(e.target.value as FinanceKind)} className="mt-1 w-full rounded border p-2 text-sm">
             <option value="expense">Expense</option>
             <option value="income">Income</option>
           </select>
         </div>
-        <div className="flex justify-end gap-2 pt-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={createMut.isPending}
-          >
-            Cancel
-          </Button>
-          <Button type="submit" disabled={createMut.isPending}>
-            {createMut.isPending ? "Saving…" : "Save"}
-          </Button>
-        </div>
+        <Button type="submit" disabled={submitting} className="w-full">{submitting ? "Saving..." : "Save"}</Button>
       </form>
     </Modal>
   );

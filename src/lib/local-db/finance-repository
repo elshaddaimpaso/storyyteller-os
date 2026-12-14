@@ -1,0 +1,123 @@
+import { db, type LocalCategory, type LocalTransaction, type LocalBudget, type LocalGoal } from "./db";
+import { syncNow } from "./sync";
+import type { CategoryInput, TransactionInput, BudgetInput, SavingsGoalInput } from "@/lib/schemas/finance";
+
+function generateUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+// --- CATEGORIES ---
+
+export async function createCategory(userId: string, input: CategoryInput) {
+  const cat: LocalCategory = {
+    id: generateUUID(),
+    user_id: userId,
+    name: input.name,
+    kind: input.kind,
+    deleted_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    _sync_status: "pending",
+  };
+
+  await db.transaction("rw", db.finance_categories, db.sync_queue, async () => {
+    await db.finance_categories.add(cat);
+    await db.sync_queue.add({ type: "CREATE", table: "finance_categories", payload: cat, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
+export async function deleteCategory(userId: string, id: string) {
+  const now = new Date().toISOString();
+  await db.transaction("rw", db.finance_categories, db.sync_queue, async () => {
+    await db.finance_categories.update(id, { _sync_status: "deleted", deleted_at: now });
+    await db.sync_queue.add({ type: "DELETE", table: "finance_categories", payload: { id }, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
+// --- TRANSACTIONS ---
+
+export async function createTransaction(userId: string, input: TransactionInput) {
+  const tx: LocalTransaction = {
+    id: generateUUID(),
+    user_id: userId,
+    category_id: input.category_id,
+    kind: input.kind,
+    amount: input.amount.toString(),
+    currency: input.currency,
+    occurred_on: input.occurred_on,
+    notes: input.notes || null,
+    deleted_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    _sync_status: "pending",
+  };
+
+  await db.transaction("rw", db.transactions, db.sync_queue, async () => {
+    await db.transactions.add(tx);
+    await db.sync_queue.add({ type: "CREATE", table: "transactions", payload: tx, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
+export async function deleteTransaction(userId: string, id: string) {
+  const now = new Date().toISOString();
+  await db.transaction("rw", db.transactions, db.sync_queue, async () => {
+    await db.transactions.update(id, { _sync_status: "deleted", deleted_at: now });
+    await db.sync_queue.add({ type: "DELETE", table: "transactions", payload: { id }, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
+// --- BUDGETS ---
+
+export async function createBudget(userId: string, input: BudgetInput) {
+  const budget: LocalBudget = {
+    id: generateUUID(),
+    user_id: userId,
+    category_id: input.category_id,
+    month: input.month,
+    limit_amount: input.limit_amount.toString(),
+    currency: input.currency,
+    deleted_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    _sync_status: "pending",
+  };
+
+  await db.transaction("rw", db.budgets, db.sync_queue, async () => {
+    await db.budgets.add(budget);
+    await db.sync_queue.add({ type: "CREATE", table: "budgets", payload: budget, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
+// --- SAVINGS GOALS ---
+
+export async function createGoal(userId: string, input: SavingsGoalInput) {
+  const goal: LocalGoal = {
+    id: generateUUID(),
+    user_id: userId,
+    name: input.name,
+    target_amount: input.target_amount.toString(),
+    current_amount: input.current_amount.toString(),
+    currency: input.currency,
+    deadline: input.deadline || null,
+    deleted_at: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    _sync_status: "pending",
+  };
+
+  await db.transaction("rw", db.savings_goals, db.sync_queue, async () => {
+    await db.savings_goals.add(goal);
+    await db.sync_queue.add({ type: "CREATE", table: "savings_goals", payload: goal, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}

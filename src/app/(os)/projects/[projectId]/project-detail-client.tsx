@@ -293,6 +293,7 @@ export function ProjectDetailClient({
         <ProjectFormDialog
           key={`edit-${project.id}`}
           initial={project}
+          userId={project.user_id}
           onClose={() => setShowEdit(false)}
         />
       )}

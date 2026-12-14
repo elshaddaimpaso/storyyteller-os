@@ -121,7 +121,8 @@ export function NoteDetailClient({
       {showEdit && (
         <NoteFormDialog
           key={`edit-${note.id}`}
-          initial={note}
+          userId={note.user_id}
+          initial={{ ...note, _sync_status: "synced" }} // <--- FIX APPLIED HERE
           onClose={() => setShowEdit(false)}
         />
       )}
