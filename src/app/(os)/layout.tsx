@@ -45,6 +45,11 @@ export default async function OSLayout({
         <TopBar
           userEmail={user.email ?? ""}
           displayName={profileRes.data?.display_name ?? ""}
+          avatarUrl={
+            typeof user.user_metadata.avatar_url === "string"
+              ? user.user_metadata.avatar_url
+              : null
+          }
           initialNotifications={unread.notifications}
           initialUnreadCount={unread.count}
         />

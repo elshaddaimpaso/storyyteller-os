@@ -6,6 +6,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
 import { ExportButton } from "./export-button";
 import { DeleteAccountForm } from "./delete-account-form";
+import { AvatarSettings } from "./avatar-settings";
 
 export default async function Page({
   searchParams,
@@ -83,6 +84,16 @@ export default async function Page({
               <dd className="font-mono text-xs">{user.id}</dd>
             </div>
           </dl>
+        </GlassCard>
+
+        <GlassCard className="p-5">
+          <AvatarSettings
+            initialAvatarUrl={
+              typeof user.user_metadata.avatar_url === "string"
+                ? user.user_metadata.avatar_url
+                : null
+            }
+          />
         </GlassCard>
 
         <GlassCard className="p-5">

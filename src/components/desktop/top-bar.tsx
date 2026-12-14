@@ -13,11 +13,13 @@ import { GlassCard } from "@/components/ui/glass-card";
 export function TopBar({
   userEmail,
   displayName,
+  avatarUrl,
   initialNotifications,
   initialUnreadCount,
 }: {
   userEmail: string;
   displayName: string;
+  avatarUrl: string | null;
   initialNotifications: Notification[];
   initialUnreadCount: number;
 }) {
@@ -86,9 +88,16 @@ export function TopBar({
           </div>
           <div
             aria-hidden
-            className="flex size-8 items-center justify-center rounded-full border border-white/10 bg-white/5 text-[11px] font-semibold text-foreground"
+            className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/5 text-[11px] font-semibold text-foreground"
           >
-            {initial}
+            {avatarUrl ? (
+              <span
+                className="size-full bg-cover bg-center"
+                style={{ backgroundImage: `url(${JSON.stringify(avatarUrl)})` }}
+              />
+            ) : (
+              initial
+            )}
           </div>
         </div>
 

@@ -66,6 +66,62 @@ export async function updateDisplayName(formData: FormData) {
   redirect("/settings?message=" + encodeURIComponent("Profile updated."));
 }
 
+export async function saveAvatar(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again before changing your photo." };
+
+  const avatar = formData.get("avatar");
+  if (!(avatar instanceof File) || avatar.type !== "image/jpeg" || avatar.size > 200_000) {
+    return { error: "The cropped photo must be a JPEG smaller than 200 KB." };
+  }
+
+  const path = `${user.id}/profile.jpg`;
+  const { error: uploadError } = await supabase.storage
+    .from("avatars")
+    .upload(path, avatar, {
+      cacheControl: "3600",
+      contentType: "image/jpeg",
+      upsert: true,
+    });
+
+  if (uploadError) return { error: uploadError.message };
+
+  const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+  const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
+  const { error: updateError } = await supabase.auth.updateUser({
+    data: { avatar_url: avatarUrl },
+  });
+
+  if (updateError) return { error: updateError.message };
+
+  revalidatePath("/", "layout");
+  return { avatarUrl };
+}
+
+export async function removeAvatar() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Please sign in again before changing your photo." };
+
+  const { error: removeError } = await supabase.storage
+    .from("avatars")
+    .remove([`${user.id}/profile.jpg`]);
+  if (removeError) return { error: removeError.message };
+
+  const { error: updateError } = await supabase.auth.updateUser({
+    data: { avatar_url: null },
+  });
+  if (updateError) return { error: updateError.message };
+
+  revalidatePath("/", "layout");
+  return { avatarUrl: null };
+}
+
 export async function resetPassword(formData: FormData) {
   const supabase = await createClient();
   const email = String(formData.get("email") ?? "");
