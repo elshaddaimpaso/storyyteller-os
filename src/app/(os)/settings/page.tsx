@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
 import { ExportButton } from "./export-button";
+import { DeleteAccountForm } from "./delete-account-form";
 
 export default async function Page({
   searchParams,
@@ -114,6 +115,17 @@ export default async function Page({
               Sign out
             </Button>
           </form>
+        </GlassCard>
+
+        <GlassCard className="space-y-4 border-destructive/40 p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-destructive">Delete account</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              This permanently deletes your account. Export a backup first if you
+              want to keep a copy of your data.
+            </p>
+          </div>
+          <DeleteAccountForm userId={user.id} email={user.email ?? ""} />
         </GlassCard>
       </div>
 

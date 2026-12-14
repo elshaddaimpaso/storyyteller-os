@@ -30,6 +30,7 @@ import {
   type UpcomingImportantDate,
 } from "./relationships-snapshot";
 import { ActiveProjectsPanel } from "./active-projects-panel";
+import { CommandCentreGreeting } from "./command-centre-greeting";
 
 const nowMs = (): number => Date.now();
 const THIRTY_MINUTES_MS = 30 * 60 * 1000;
@@ -132,6 +133,7 @@ export default async function Page() {
     allMilestonesRes,
     projectTasksRes,
     recentTasksRes,
+    profileRes,
   ] = await Promise.all([
     supabase
       .from("tasks")
@@ -209,6 +211,11 @@ export default async function Page() {
       .select("id, title, created_at, completed_at, status")
       .is("deleted_at", null)
       .gte("created_at", thirtyDaysAgo.toISOString()),
+    supabase
+      .from("profiles")
+      .select("display_name")
+      .eq("id", user.id)
+      .maybeSingle(),
   ]);
 
   const dueToday = (dueTodayRes.data ?? []) as Task[];
@@ -255,6 +262,13 @@ export default async function Page() {
     (allMilestonesRes.data ?? []) as { project_id: string; completed_at: string | null }[],
     (projectTasksRes.data ?? []) as { project_id: string | null; status: string }[]
   );
+  const displayName =
+    profileRes.data?.display_name?.trim() ||
+    (typeof user.user_metadata.display_name === "string"
+      ? user.user_metadata.display_name.trim()
+      : "") ||
+    user.email?.split("@")[0] ||
+    "there";
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-6 md:py-8">
@@ -268,9 +282,7 @@ export default async function Page() {
               year: "numeric",
             })}
           </p>
-          <h1 className="text-3xl font-semibold leading-tight tracking-tight">
-            Welcome back.
-          </h1>
+          <CommandCentreGreeting name={displayName} />
         </div>
       </header>
 

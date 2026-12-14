@@ -30,6 +30,7 @@ CRON_SECRET=<long random secret>
 
 For example, generate a cron secret locally with `openssl rand -base64 32`.
 Never commit private keys, the service-role key, or the cron secret.
+The service-role key is also used by the account-deletion flow in Settings.
 
 ## Enable on a phone
 
