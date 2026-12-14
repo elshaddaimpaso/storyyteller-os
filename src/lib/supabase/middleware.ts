@@ -26,15 +26,21 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isAuthRoute = pathname === "/sign-in" || pathname === "/sign-up";
+  const isPublicAuthRoute = [
+    "/sign-in",
+    "/sign-up",
+    "/forgot-password",
+    "/update-password",
+  ].includes(pathname);
+  const isSignInRoute = pathname === "/sign-in" || pathname === "/sign-up";
 
-  if (!user && !isAuthRoute) {
+  if (!user && !isPublicAuthRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     return NextResponse.redirect(url);
   }
 
-  if (user && isAuthRoute) {
+  if (user && isSignInRoute) {
     const url = request.nextUrl.clone();
     url.pathname = "/command-centre";
     return NextResponse.redirect(url);
