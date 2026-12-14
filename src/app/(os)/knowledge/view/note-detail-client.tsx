@@ -1,0 +1,95 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useLiveQuery } from "dexie-react-hooks";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { db } from "@/lib/local-db/db";
+import { deleteNote } from "@/lib/local-db/note-repository";
+import { getNote } from "@/lib/queries/knowledge";
+import { Button } from "@/components/ui/button";
+import { NoteFormDialog } from "../note-form-dialog";
+import { TagsPanel } from "./tags-panel";
+import { SourcesPanel } from "./sources-panel";
+
+export function NoteDetailClient() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const noteId = searchParams.get("id");
+  const qc = useQueryClient();
+  const [showEdit, setShowEdit] = useState(false);
+
+  // 1. Get note from Dexie
+  const note = useLiveQuery(() => noteId ? db.notes.get(noteId) : undefined, [noteId]);
+
+  // 2. Get tags/sources from Supabase (since they aren't in Dexie yet)
+  const { data: cloudData } = useQuery({
+    queryKey: ["note-relations", noteId],
+    queryFn: () => getNote(noteId!),
+    enabled: !!noteId,
+  });
+
+  if (!noteId) return <div className="p-10 text-center">No note ID provided.</div>;
+  if (!note) return <div className="p-10 text-center">Loading note...</div>;
+
+  const tags = cloudData?.tags ?? [];
+  const sources = cloudData?.sources ?? [];
+  const allTags = cloudData?.allTags ?? [];
+
+  // Now it's safe to define this because `note` is guaranteed to be defined
+  const handleDelete = async () => {
+    if (confirm("Delete this note?")) {
+      await deleteNote(note.user_id, noteId);
+      qc.invalidateQueries({ queryKey: ["notes"] });
+      router.push("/knowledge");
+    }
+  };
+
+  const collectionLabels: Record<string, string> = {
+    inbox: "Inbox", medicine: "Medicine", theology: "Theology", philosophy: "Philosophy",
+    psychology: "Psychology", technology: "Technology", reflections: "Reflections",
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
+      <Link href="/knowledge" className="text-xs text-muted-foreground hover:underline">← All notes</Link>
+      
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">{note.title}</h1>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span className="rounded-full border px-2 py-0.5 uppercase">{collectionLabels[note.collection]}</span>
+            {note.is_pinned && <span>📌 Pinned</span>}
+            <span>·</span>
+            <span>Updated {new Date(note.updated_at).toLocaleString()}</span>
+          </div>
+        </div>
+        <div className="flex shrink-0 gap-2">
+          <Button variant="outline" onClick={() => setShowEdit(true)}>Edit</Button>
+          <Button variant="outline" onClick={handleDelete}>Delete</Button>
+        </div>
+      </div>
+
+      <article className="prose-sm whitespace-pre-wrap rounded-lg border bg-card p-4 text-sm leading-relaxed">
+        {note.content || <span className="text-muted-foreground">This note is empty.</span>}
+      </article>
+
+      {cloudData && (
+        <>
+          <TagsPanel noteId={note.id} tags={tags} allTags={allTags} onChange={() => qc.invalidateQueries({ queryKey: ["note-relations", noteId] })} />
+          <SourcesPanel noteId={note.id} sources={sources} onChange={() => qc.invalidateQueries({ queryKey: ["note-relations", noteId] })} />
+        </>
+      )}
+
+      {showEdit && (
+        <NoteFormDialog
+          key={`edit-${note.id}`}
+          userId={note.user_id}
+          initial={{ ...note, _sync_status: "synced" }}
+          onClose={() => setShowEdit(false)}
+        />
+      )}
+    </div>
+  );
+}

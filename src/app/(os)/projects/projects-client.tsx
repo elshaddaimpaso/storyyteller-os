@@ -84,7 +84,8 @@ export function ProjectsClient({ userId }: { userId: string }) {
 
             return (
               <li key={p.id} className="rounded-xl border bg-card p-4 shadow-soft">
-                <Link href={`/projects/${p.id}`} className="block space-y-2 hover:opacity-80">
+                {/* UPDATED LINK HERE */}
+                <Link href={`/projects/view?id=${p.id}`} className="block space-y-2 hover:opacity-80">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -92,6 +93,9 @@ export function ProjectsClient({ userId }: { userId: string }) {
                         <span className={`rounded-full border px-2 py-0.5 text-[10px] uppercase ${statusClass[p.status]}`}>
                           {statusLabel[p.status]}
                         </span>
+                        {p._sync_status === "pending" && (
+                          <span className="text-[10px] text-accent-amber">Syncing...</span>
+                        )}
                       </div>
                       {p.objective && (
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{p.objective}</p>

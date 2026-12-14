@@ -1,34 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { fetchCourses, deleteCourse } from "@/lib/queries/academic";
-import type { Course } from "@/lib/schemas/academic";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "@/lib/local-db/db";
+import { syncNow } from "@/lib/local-db/sync";
 import { Button } from "@/components/ui/button";
 import { CourseFormDialog } from "./course-form-dialog";
 
-export function AcademicClient({
-  initialCourses,
-}: {
-  initialCourses: Course[];
-}) {
-  const qc = useQueryClient();
-  const [showForm, setShowForm] = useState(false);
-  const [editing, setEditing] = useState<Course | null>(null);
+export function AcademicClient({ userId }: { userId: string }) {
+  const [showCreate, setShowCreate] = useState(false);
 
-  const { data: courses = initialCourses } = useQuery({
-    queryKey: ["courses"],
-    queryFn: fetchCourses,
-    initialData: initialCourses,
-  });
+  useEffect(() => {
+    syncNow(userId).catch(console.error);
+  }, [userId]);
 
-  const invalidate = () => qc.invalidateQueries({ queryKey: ["courses"] });
-
-  const deleteMut = useMutation({
-    mutationFn: deleteCourse,
-    onSuccess: invalidate,
-  });
+  const courses = useLiveQuery(
+    () => db.courses.where("user_id").equals(userId).filter(c => c._sync_status !== "deleted").toArray(),
+    [userId],
+    []
+  );
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
@@ -39,14 +30,7 @@ export function AcademicClient({
             {courses.length} course{courses.length === 1 ? "" : "s"}
           </p>
         </div>
-        <Button
-          onClick={() => {
-            setEditing(null);
-            setShowForm(true);
-          }}
-        >
-          New course
-        </Button>
+        <Button onClick={() => setShowCreate(true)}>New course</Button>
       </div>
 
       {courses.length === 0 ? (
@@ -59,52 +43,29 @@ export function AcademicClient({
             <li key={c.id} className="flex items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
                 <Link
-                  href={`/academic/${c.id}`}
+                  href={`/academic/view?id=${c.id}`}
                   className="text-sm font-medium hover:underline"
                 >
                   {c.title}
                 </Link>
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   {c.code && <span>{c.code}</span>}
-                  {c.code && c.description && <span>·</span>}
-                  {c.description && (
-                    <span className="line-clamp-1">{c.description}</span>
+                  {c._sync_status === "pending" && (
+                    <span className="text-[10px] text-accent-amber">Syncing...</span>
                   )}
                 </div>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <button
-                  onClick={() => {
-                    setEditing(c);
-                    setShowForm(true);
-                  }}
-                  className="text-muted-foreground hover:text-foreground"
-                >
-                  Edit
-                </button>
-                <button
-                  onClick={() => {
-                    if (confirm(`Delete "${c.title}" and all its data?`))
-                      deleteMut.mutate(c.id);
-                  }}
-                  className="text-muted-foreground hover:text-destructive"
-                >
-                  Delete
-                </button>
               </div>
             </li>
           ))}
         </ul>
       )}
 
-      {showForm && (
+      {showCreate && (
         <CourseFormDialog
-          key={editing?.id ?? "new"}
-          initial={editing}
-          onClose={() => {
-            setShowForm(false);
-            setEditing(null);
-          }}
+          key="new-course"
+          userId={userId}
+          initial={null}
+          onClose={() => setShowCreate(false)}
         />
       )}
     </div>

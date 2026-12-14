@@ -4,6 +4,7 @@ import { signOut, updateDisplayName } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
+import { ExportButton } from "./export-button";
 
 export default async function Page({
   searchParams,
@@ -99,14 +100,12 @@ export default async function Page({
         </GlassCard>
 
         <GlassCard className="p-5">
-          <h2 className="text-sm font-semibold mb-2">Data</h2>
-          <p className="text-xs text-muted-foreground mb-4">
-            Download a complete JSON backup of every record in your account.
-          </p>
-          <a href="/settings/export" download>
-            <Button variant="outline" className="border-white/10">Export all data (JSON)</Button>
-          </a>
-        </GlassCard>
+        <h2 className="text-sm font-semibold mb-2">Data</h2>
+        <p className="text-xs text-muted-foreground mb-4">
+          Download a complete JSON backup of every record in your account.
+        </p>
+        <ExportButton />
+      </GlassCard>
 
         <GlassCard className="p-5">
           <h2 className="text-sm font-semibold mb-4">Session</h2>

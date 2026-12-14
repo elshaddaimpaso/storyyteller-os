@@ -51,7 +51,6 @@ export function KnowledgeClient({
     []
   );
 
-  // Basic local filtering
   const filtered = notes
     .filter(n => collection === null || n.collection === collection)
     .filter(n => {
@@ -113,8 +112,9 @@ export function KnowledgeClient({
         <ul className="divide-y rounded-lg border bg-card">
           {filtered.map((n) => (
             <li key={n.id} className="p-3">
+              {/* UPDATED LINK HERE */}
               <Link
-                href={`/knowledge/${n.id}`}
+                href={`/knowledge/view?id=${n.id}`}
                 className="block space-y-1 hover:opacity-80"
               >
                 <div className="flex items-center gap-2">

@@ -47,8 +47,9 @@ export function ActiveProjectsPanel({
                 : 0;
             return (
               <li key={p.id}>
+                {/* UPDATED LINK HERE */}
                 <Link
-                  href={`/projects/${p.id}`}
+                  href={`/projects/view?id=${p.id}`}
                   className="block transition-opacity hover:opacity-90"
                 >
                   <div className="mb-1.5 flex items-center justify-between text-xs">
