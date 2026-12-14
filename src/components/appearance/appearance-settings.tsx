@@ -1,18 +1,36 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useAppearance, accentHexMap, type AccentColor, type ThemeMode } from "@/stores/appearance";
+import {
+  useAppearance,
+  accentHexMap,
+  type PresetAccentColor,
+  type ThemeMode,
+} from "@/stores/appearance";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { Moon, Sun, Monitor, Image as ImageIcon, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const accents: AccentColor[] = ["lime", "cyan", "blue", "purple", "rose", "orange"];
+const accents: PresetAccentColor[] = [
+  "lime",
+  "cyan",
+  "blue",
+  "purple",
+  "rose",
+  "orange",
+  "red",
+  "amber",
+  "emerald",
+  "teal",
+  "indigo",
+  "pink",
+];
 
 export function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
   const { 
-    accent, setAccent, 
+    accent, setAccent, customAccent, setCustomAccent,
     glassOpacity, setGlassOpacity, 
     glassBlur, setGlassBlur,
     bgImage, setBgImage,
@@ -71,6 +89,7 @@ export function AppearanceSettings() {
             <button
               key={color}
               onClick={() => setAccent(color)}
+              aria-pressed={accent === color}
               className={cn(
                 "group relative flex size-10 items-center justify-center rounded-full transition-transform hover:scale-110",
                 accent === color && "ring-2 ring-white ring-offset-2 ring-offset-background"
@@ -84,6 +103,31 @@ export function AppearanceSettings() {
             </button>
           ))}
         </div>
+      </GlassCard>
+
+      <GlassCard className="p-5">
+        <h3 className="mb-1 text-sm font-semibold tracking-tight">Create your own colour</h3>
+        <p className="mb-4 text-xs text-muted-foreground">
+          Choose a custom accent colour; it applies immediately.
+        </p>
+        <label
+          className={cn(
+            "inline-flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition-colors",
+            accent === "custom"
+              ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/10"
+              : "border-white/10 bg-black/20 hover:bg-white/5"
+          )}
+        >
+          <input
+            type="color"
+            value={customAccent}
+            onChange={(e) => setCustomAccent(e.target.value)}
+            aria-label="Choose a custom accent colour"
+            className="size-10 cursor-pointer rounded-lg border-0 bg-transparent p-0"
+          />
+          <span className="text-sm font-medium">Custom colour</span>
+          <span className="font-mono text-xs text-muted-foreground">{customAccent.toUpperCase()}</span>
+        </label>
       </GlassCard>
 
       <GlassCard className="p-5">

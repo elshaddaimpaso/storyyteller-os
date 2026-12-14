@@ -5,16 +5,18 @@ import { ThemeProvider as NextThemesProvider } from "next-themes";
 import { useAppearance, accentHexMap } from "@/stores/appearance";
 
 export function AppearanceProvider({ children }: { children: React.ReactNode }) {
-  const { accent, glassOpacity, glassBlur, bgImage } = useAppearance();
+  const { accent, customAccent, glassOpacity, glassBlur, bgImage } = useAppearance();
 
   useEffect(() => {
     const root = document.documentElement;
+    const accentColor = accent === "custom" ? customAccent : accentHexMap[accent];
     
     // 1. Inject Accent Color
-    root.style.setProperty("--accent-primary", accentHexMap[accent]);
+    root.style.setProperty("--accent-primary", accentColor);
     
     // 2. Inject Glass Settings (converted to proper CSS values)
-    root.style.setProperty("--glass-opacity", `${glassOpacity / 100}`);
+    root.style.setProperty("--glass-opacity", `${glassOpacity}%`);
+    root.style.setProperty("--glass-hover-opacity", `${Math.min(glassOpacity + 20, 100)}%`);
     root.style.setProperty("--glass-blur", `${glassBlur}px`);
     
     // 3. Inject Background Image
@@ -23,7 +25,7 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
     } else {
       root.style.removeProperty("--bg-image");
     }
-  }, [accent, glassOpacity, glassBlur, bgImage]);
+  }, [accent, customAccent, glassOpacity, glassBlur, bgImage]);
 
   return (
     <NextThemesProvider attribute="class" defaultTheme="dark" enableSystem>

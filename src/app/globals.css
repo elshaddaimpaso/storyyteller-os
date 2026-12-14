@@ -60,7 +60,8 @@
   /* Appearance Variables (Updated by JS) */
   --accent-primary: #a3e635;
   --accent-foreground: #000000;
-  --glass-opacity: 0.6;
+  --glass-opacity: 60%;
+  --glass-hover-opacity: 80%;
   --glass-blur: 16px;
 }
 
@@ -101,5 +102,17 @@
     /* Add a dark overlay so text is always readable */
     background-blend-mode: overlay;
     background-color: color-mix(in srgb, var(--background) 85%, transparent);
+  }
+}
+
+@layer components {
+  .glass-surface {
+    background-color: color-mix(in srgb, var(--card) var(--glass-opacity), transparent);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+  }
+
+  .glass-surface-hover:hover {
+    background-color: color-mix(in srgb, var(--card) var(--glass-hover-opacity), transparent);
   }
 }

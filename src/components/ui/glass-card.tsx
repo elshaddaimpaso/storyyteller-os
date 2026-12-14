@@ -15,8 +15,8 @@ export function GlassCard({
     <div
       onClick={onClick}
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-white/10 bg-[var(--card)]/60 backdrop-blur-xl shadow-lg transition-all duration-300",
-        hover && "hover:bg-[var(--card)]/80 hover:shadow-xl",
+        "glass-surface relative overflow-hidden rounded-2xl border border-white/10 shadow-lg transition-all duration-300",
+        hover && "glass-surface-hover hover:shadow-xl",
         className
       )}
     >
