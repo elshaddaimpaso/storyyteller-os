@@ -32,8 +32,29 @@ export async function createCategory(userId: string, input: CategoryInput) {
   syncNow(userId).catch(console.error);
 }
 
+export async function updateCategory(userId: string, id: string, input: CategoryInput) {
+  const existing = await db.finance_categories.get(id);
+  if (!existing || existing.user_id !== userId) throw new Error("Category not found.");
+
+  const category: LocalCategory = {
+    ...existing,
+    name: input.name.trim(),
+    kind: input.kind,
+    updated_at: new Date().toISOString(),
+    _sync_status: "pending",
+  };
+
+  await db.transaction("rw", db.finance_categories, db.sync_queue, async () => {
+    await db.finance_categories.put(category);
+    await db.sync_queue.add({ type: "UPDATE", table: "finance_categories", payload: category, timestamp: Date.now() });
+  });
+  syncNow(userId).catch(console.error);
+}
+
 export async function deleteCategory(userId: string, id: string) {
   const now = new Date().toISOString();
+  const existing = await db.finance_categories.get(id);
+  if (!existing || existing.user_id !== userId) throw new Error("Category not found.");
   await db.transaction("rw", db.finance_categories, db.sync_queue, async () => {
     await db.finance_categories.update(id, { _sync_status: "deleted", deleted_at: now });
     await db.sync_queue.add({ type: "DELETE", table: "finance_categories", payload: { id }, timestamp: Date.now() });

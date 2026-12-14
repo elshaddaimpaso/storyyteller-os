@@ -1,24 +1,97 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Play, Pause, RotateCcw, Save } from "lucide-react";
+import { Play, Pause, RotateCcw, Save, Settings2 } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { createStudySession } from "@/lib/queries/study";
 
-const MODES = {
-  focus: 25 * 60,
-  short_break: 5 * 60,
-  long_break: 15 * 60,
+const DEFAULT_DURATIONS = {
+  focus: 25,
+  short_break: 5,
+  long_break: 15,
 };
 
-type Mode = keyof typeof MODES;
+type Mode = keyof typeof DEFAULT_DURATIONS;
+type Durations = Record<Mode, number>;
+
+const TIMER_SETTINGS_KEY = "story-os-study-timer-durations";
+const TIMER_SETTINGS_EVENT = "story-os:study-timer-settings-changed";
+const TIMER_SETTINGS_UNAVAILABLE = "__timer-settings-storage-unavailable__";
+const MAX_DURATION_MINUTES = 1440;
+const MODE_LABELS: Record<Mode, string> = {
+  focus: "Study",
+  short_break: "Break",
+  long_break: "Long break",
+};
+
+function isValidDurations(value: unknown): value is Durations {
+  if (typeof value !== "object" || value === null) return false;
+
+  return (
+    "focus" in value &&
+    "short_break" in value &&
+    "long_break" in value &&
+    [value.focus, value.short_break, value.long_break].every(
+      (minutes) =>
+        typeof minutes === "number" &&
+        Number.isInteger(minutes) &&
+        minutes >= 1 &&
+        minutes <= MAX_DURATION_MINUTES
+    )
+  );
+}
+
+function subscribeToTimerSettings(onChange: () => void) {
+  window.addEventListener(TIMER_SETTINGS_EVENT, onChange);
+  return () => window.removeEventListener(TIMER_SETTINGS_EVENT, onChange);
+}
+
+function getTimerSettingsSnapshot() {
+  try {
+    return window.localStorage.getItem(TIMER_SETTINGS_KEY);
+  } catch {
+    return TIMER_SETTINGS_UNAVAILABLE;
+  }
+}
+
+function parseSavedDurations(saved: string | null): {
+  durations: Durations | null;
+  error: string | null;
+} {
+  if (!saved) return { durations: null, error: null };
+  if (saved === TIMER_SETTINGS_UNAVAILABLE) {
+    return { durations: null, error: "Timer settings storage is unavailable. Default times are being used." };
+  }
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    if (isValidDurations(parsed)) return { durations: parsed, error: null };
+    return { durations: null, error: "Saved timer durations are invalid. Default times are being used." };
+  } catch {
+    return { durations: null, error: "Saved timer durations could not be read. Default times are being used." };
+  }
+}
 
 export function StudyTimer() {
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>("focus");
-  const [timeLeft, setTimeLeft] = useState(MODES.focus);
+  const savedSettings = useSyncExternalStore(
+    subscribeToTimerSettings,
+    getTimerSettingsSnapshot,
+    () => null
+  );
+  const parsedSettings = parseSavedDurations(savedSettings);
+  const durations = parsedSettings.durations ?? DEFAULT_DURATIONS;
+  const [durationDraft, setDurationDraft] = useState<Record<Mode, string>>({
+    focus: String(DEFAULT_DURATIONS.focus),
+    short_break: String(DEFAULT_DURATIONS.short_break),
+    long_break: String(DEFAULT_DURATIONS.long_break),
+  });
+  const [showSettings, setShowSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [timeLeftOverride, setTimeLeftOverride] = useState<number | null>(null);
+  const timeLeft = timeLeftOverride ?? durations[mode] * 60;
   const [isRunning, setIsRunning] = useState(false);
   
   // Tracking for the database
@@ -41,7 +114,7 @@ export function StudyTimer() {
         const now = Date.now();
         const diff = Math.max(0, Math.floor((targetEndTimeRef.current! - now) / 1000));
         
-        setTimeLeft(diff);
+        setTimeLeftOverride(diff);
 
         if (diff === 0) {
           // Defer state update to satisfy React 19
@@ -63,7 +136,7 @@ export function StudyTimer() {
       qc.invalidateQueries({ queryKey: ["study-sessions"] });
       // Reset
       setIsRunning(false);
-      setTimeLeft(MODES[mode]);
+      setTimeLeftOverride(null);
       setSubject("");
       setTopic("");
       setStartTime(null);
@@ -80,7 +153,7 @@ export function StudyTimer() {
 
   const resetTimer = () => {
     setIsRunning(false);
-    setTimeLeft(MODES[mode]);
+    setTimeLeftOverride(null);
     setStartTime(null);
     targetEndTimeRef.current = null;
   };
@@ -88,7 +161,43 @@ export function StudyTimer() {
   const handleModeChange = (newMode: Mode) => {
     if (isRunning) return;
     setMode(newMode);
-    setTimeLeft(MODES[newMode]);
+    setTimeLeftOverride(null);
+  };
+
+  const openSettings = () => {
+    setDurationDraft({
+      focus: String(durations.focus),
+      short_break: String(durations.short_break),
+      long_break: String(durations.long_break),
+    });
+    setSettingsError(null);
+    setShowSettings((show) => !show);
+  };
+
+  const saveSettings = (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextDurations = {
+      focus: Number(durationDraft.focus),
+      short_break: Number(durationDraft.short_break),
+      long_break: Number(durationDraft.long_break),
+    };
+
+    if (!isValidDurations(nextDurations)) {
+      setSettingsError(`Enter whole-number durations between 1 and ${MAX_DURATION_MINUTES} minutes.`);
+      return;
+    }
+
+    try {
+      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(nextDurations));
+      window.dispatchEvent(new Event(TIMER_SETTINGS_EVENT));
+      setTimeLeftOverride(null);
+      targetEndTimeRef.current = null;
+      setSettingsError(null);
+      setShowSettings(false);
+    } catch (error) {
+      console.error("Could not save study timer durations:", error);
+      setSettingsError("Could not save timer durations on this device. Your previous times are unchanged.");
+    }
   };
 
   const saveSession = () => {
@@ -119,30 +228,79 @@ export function StudyTimer() {
     return `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
   };
 
-  const progress = ((MODES[mode] - timeLeft) / MODES[mode]) * 100;
+  const currentDuration = durations[mode] * 60;
+  const progress = ((currentDuration - timeLeft) / currentDuration) * 100;
   const radius = 80;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
   return (
     <GlassCard className="flex flex-col items-center p-6 md:p-10">
-      {/* Mode Selector */}
-      <div className="flex gap-2 mb-8 bg-black/20 p-1 rounded-xl">
-        {(["focus", "short_break", "long_break"] as Mode[]).map((m) => (
-          <button
-            key={m}
-            onClick={() => handleModeChange(m)}
-            disabled={isRunning}
-            className={`px-4 py-1.5 text-xs font-medium rounded-lg transition-colors ${
-              mode === m 
-                ? "bg-[var(--accent-primary)] text-black" 
-                : "text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {m.replace("_", " ").replace(/\b\w/g, l => l.toUpperCase())}
-          </button>
-        ))}
+      <div className="mb-6 flex w-full flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2 rounded-xl bg-black/20 p-1">
+          {(["focus", "short_break", "long_break"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              onClick={() => handleModeChange(m)}
+              disabled={isRunning}
+              className={`rounded-lg px-4 py-1.5 text-xs font-medium transition-colors ${
+                mode === m
+                  ? "bg-[var(--accent-primary)] text-black"
+                  : "text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {MODE_LABELS[m]}
+            </button>
+          ))}
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={openSettings}
+          disabled={isRunning}
+          aria-expanded={showSettings}
+        >
+          <Settings2 className="size-4" />
+          Timer settings
+        </Button>
       </div>
+
+      {showSettings && (
+        <form onSubmit={saveSettings} className="mb-6 w-full max-w-xl rounded-xl border border-white/10 bg-black/20 p-4">
+          <h2 className="mb-3 text-sm font-medium">Timer durations (minutes)</h2>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {(["focus", "short_break", "long_break"] as Mode[]).map((timerMode) => (
+              <label key={timerMode} className="text-xs text-muted-foreground">
+                {MODE_LABELS[timerMode]}
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  max={MAX_DURATION_MINUTES}
+                  step={1}
+                  value={durationDraft[timerMode]}
+                  onChange={(e) =>
+                    setDurationDraft((draft) => ({
+                      ...draft,
+                      [timerMode]: e.target.value,
+                    }))
+                  }
+                  className="mt-1 w-full rounded-lg border border-white/10 bg-background px-3 py-2 text-sm text-foreground"
+                />
+              </label>
+            ))}
+          </div>
+          {(settingsError ?? parsedSettings.error) && (
+            <p role="alert" className="mt-3 text-xs text-destructive">
+              {settingsError ?? parsedSettings.error}
+            </p>
+          )}
+          <div className="mt-4 flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={openSettings}>Cancel</Button>
+            <Button type="submit">Save times</Button>
+          </div>
+        </form>
+      )}
 
       {/* Circular Timer */}
       <div className="relative flex size-56 items-center justify-center">
@@ -175,6 +333,7 @@ export function StudyTimer() {
         </Button>
         <Button
           onClick={toggleTimer}
+          disabled={showSettings}
           className="size-16 rounded-full bg-[var(--accent-primary)] text-black hover:bg-[var(--accent-primary)]/90 shadow-[0_0_30px_-5px_var(--accent-primary)]"
         >
           {isRunning ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current ml-1" />}
