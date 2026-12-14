@@ -87,7 +87,15 @@ export async function saveAvatar(formData: FormData) {
       upsert: true,
     });
 
-  if (uploadError) return { error: uploadError.message };
+  if (uploadError) {
+    if (uploadError.message.toLowerCase().includes("bucket not found")) {
+      return {
+        error:
+          "Profile photo storage is not configured for this Supabase project. Apply supabase/migrations/20261214140000_profile_avatars.sql, then try again.",
+      };
+    }
+    return { error: uploadError.message };
+  }
 
   const { data } = supabase.storage.from("avatars").getPublicUrl(path);
   const avatarUrl = `${data.publicUrl}?v=${Date.now()}`;
