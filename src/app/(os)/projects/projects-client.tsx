@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/local-db/db";
+import { deleteProject } from "@/lib/local-db/projects-repository";
 import { syncNow } from "@/lib/local-db/sync";
 import type { ProjectStatus } from "@/lib/schemas/projects";
 import { Button } from "@/components/ui/button";
@@ -26,10 +28,26 @@ const statusClass: Record<ProjectStatus, string> = {
 export function ProjectsClient({ userId }: { userId: string }) {
   const [showCreate, setShowCreate] = useState(false);
   const [filter, setFilter] = useState<"all" | ProjectStatus>("active");
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     syncNow(userId).catch(console.error);
   }, [userId]);
+
+  async function handleDelete(projectId: string, projectName: string) {
+    if (!window.confirm(`Delete "${projectName}"? This action cannot be undone.`)) return;
+
+    setDeleteError(null);
+    setDeletingProjectId(projectId);
+    try {
+      await deleteProject(userId, projectId);
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Failed to delete project.");
+    } finally {
+      setDeletingProjectId(null);
+    }
+  }
 
   const projects = useLiveQuery(
     () => db.projects.where("user_id").equals(userId).filter(p => p._sync_status !== "deleted").toArray(),
@@ -70,6 +88,8 @@ export function ProjectsClient({ userId }: { userId: string }) {
         ))}
       </div>
 
+      {deleteError && <p role="alert" className="text-sm text-destructive">{deleteError}</p>}
+
       {filtered.length === 0 ? (
         <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
           {filter === "active" ? "No active projects. Create one or switch the filter." : "No projects match this filter."}
@@ -83,9 +103,8 @@ export function ProjectsClient({ userId }: { userId: string }) {
             const mPct = mTotal > 0 ? (mDone / mTotal) * 100 : 0;
 
             return (
-              <li key={p.id} className="rounded-xl border bg-card p-4 shadow-soft">
-                {/* UPDATED LINK HERE */}
-                <Link href={`/projects/view?id=${p.id}`} className="block space-y-2 hover:opacity-80">
+              <li key={p.id} className="flex items-start gap-3 rounded-xl border bg-card p-4 shadow-soft">
+                <Link href={`/projects/view?id=${p.id}`} className="min-w-0 flex-1 space-y-2 hover:opacity-80">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
@@ -118,6 +137,16 @@ export function ProjectsClient({ userId }: { userId: string }) {
                     </div>
                   </div>
                 </Link>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete ${p.name}`}
+                  title="Delete project"
+                  disabled={deletingProjectId === p.id}
+                  onClick={() => void handleDelete(p.id, p.name)}
+                >
+                  <Trash2 className="text-destructive" />
+                </Button>
               </li>
             );
           })}

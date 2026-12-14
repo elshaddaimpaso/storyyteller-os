@@ -257,6 +257,65 @@ export default async function Page() {
         </section>
       </div>
 
+      <section className="space-y-4 rounded-lg border bg-card p-4">
+        <div>
+          <h2 className="text-sm font-semibold">Study insights · last 30 days</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Completed focus sessions, grouped by subject.
+          </p>
+        </div>
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-md border bg-muted/30 p-3">
+            <dt className="text-xs text-muted-foreground">Focus time</dt>
+            <dd className="mt-1 text-lg font-semibold">
+              {Math.floor(data.study.focus_minutes_30 / 60)}h{" "}
+              {data.study.focus_minutes_30 % 60}m
+            </dd>
+          </div>
+          <div className="rounded-md border bg-muted/30 p-3">
+            <dt className="text-xs text-muted-foreground">Focus sessions</dt>
+            <dd className="mt-1 text-lg font-semibold">{data.study.sessions_30}</dd>
+          </div>
+          <div className="rounded-md border bg-muted/30 p-3">
+            <dt className="text-xs text-muted-foreground">Average session</dt>
+            <dd className="mt-1 text-lg font-semibold">
+              {data.study.average_minutes} min
+            </dd>
+          </div>
+        </dl>
+        {data.study.top_subjects.length === 0 ? (
+          <p className="py-3 text-center text-xs text-muted-foreground">
+            No completed focus sessions in the last 30 days.
+          </p>
+        ) : (
+          <div>
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
+              Top subjects · {data.study.subject_count} total
+            </p>
+            <ul className="space-y-3">
+              {data.study.top_subjects.map((subject) => (
+                <li key={subject.subject}>
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="truncate font-medium">{subject.subject}</span>
+                    <span className="shrink-0 text-muted-foreground">
+                      {subject.minutes} min · {subject.sessions} sessions
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-blue-500"
+                      style={{
+                        width: `${(subject.minutes / Math.max(1, data.study.top_subjects[0].minutes)) * 100}%`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+
       {/* Academic */}
       <section className="rounded-lg border bg-card p-4">
         <h2 className="mb-3 text-sm font-semibold">Academic progress</h2>

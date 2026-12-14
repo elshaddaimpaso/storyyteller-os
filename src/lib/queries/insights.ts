@@ -39,6 +39,12 @@ export type AcademicProgress = {
   upcoming_assessments: number;
 };
 
+export type StudySubjectInsight = {
+  subject: string;
+  sessions: number;
+  minutes: number;
+};
+
 export type InsightsData = {
   generated_at: string;
   kpi: {
@@ -65,6 +71,13 @@ export type InsightsData = {
     last_month: { income: number; expense: number; net: number };
   };
   academic: AcademicProgress[];
+  study: {
+    sessions_30: number;
+    focus_minutes_30: number;
+    average_minutes: number;
+    subject_count: number;
+    top_subjects: StudySubjectInsight[];
+  };
   activity: {
     notes_created_7: number;
     prayers_created_7: number;
@@ -133,6 +146,13 @@ export async function getInsights(): Promise<InsightsData> {
       last_month: { income: 0, expense: 0, net: 0 },
     },
     academic: [],
+    study: {
+      sessions_30: 0,
+      focus_minutes_30: 0,
+      average_minutes: 0,
+      subject_count: 0,
+      top_subjects: [],
+    },
     activity: {
       notes_created_7: 0,
       prayers_created_7: 0,
@@ -159,6 +179,7 @@ export async function getInsights(): Promise<InsightsData> {
     habitLogsRes,
     reviewsRes,
     assessmentsRes,
+    studySessionsRes,
     thisMonthTxRes,
     lastMonthTxRes,
     coursesRes,
@@ -198,6 +219,12 @@ export async function getInsights(): Promise<InsightsData> {
       .is("deleted_at", null)
       .not("score", "is", null)
       .not("max_score", "is", null),
+    supabase
+      .from("study_sessions")
+      .select("subject, duration_minutes")
+      .eq("session_type", "focus")
+      .eq("status", "completed")
+      .gte("start_time", in30.toISOString()),
     supabase
       .from("transactions")
       .select("kind, amount")
@@ -383,6 +410,23 @@ export async function getInsights(): Promise<InsightsData> {
   }
   const assessmentAvgPct = maxSum > 0 ? Math.round((scoreSum / maxSum) * 100) : null;
 
+  // ---- Study insights --------------------------------------
+  const studySessions = studySessionsRes.data ?? [];
+  const subjectTotals = new Map<string, StudySubjectInsight>();
+  let focusMinutes = 0;
+  for (const session of studySessions) {
+    const minutes = Number(session.duration_minutes) || 0;
+    focusMinutes += minutes;
+    const subject = session.subject.trim() || "Unspecified";
+    const total = subjectTotals.get(subject) ?? { subject, sessions: 0, minutes: 0 };
+    total.sessions++;
+    total.minutes += minutes;
+    subjectTotals.set(subject, total);
+  }
+  const topSubjects = [...subjectTotals.values()]
+    .sort((a, b) => b.minutes - a.minutes)
+    .slice(0, 5);
+
   // ---- Finance ----------------------------------------------
   const currency = profileRes.data?.currency ?? "MWK";
   const sum = (rows: { kind: string; amount: string | number }[]) => {
@@ -483,6 +527,14 @@ export async function getInsights(): Promise<InsightsData> {
       last_month: lastMonth,
     },
     academic,
+    study: {
+      sessions_30: studySessions.length,
+      focus_minutes_30: focusMinutes,
+      average_minutes:
+        studySessions.length > 0 ? Math.round(focusMinutes / studySessions.length) : 0,
+      subject_count: subjectTotals.size,
+      top_subjects: topSubjects,
+    },
     activity,
   };
 }

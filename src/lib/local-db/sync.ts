@@ -47,11 +47,23 @@ async function processQueue(supabase: SupabaseClient) {
         if (error) throw error;
         await db.table(op.table).update(payloadId, { _sync_status: "synced" });
       } else if (op.type === "DELETE") {
-        const { error } = await supabase
-          .from(op.table)
-          .update({ deleted_at: new Date().toISOString() })
-          .eq("id", payloadId);
-        if (error) throw error;
+        if (op.table === "projects") {
+          const { error } = await supabase.rpc("soft_delete_project", {
+            p_project_id: payloadId,
+          });
+          if (error) throw error;
+        } else if (op.table === "courses") {
+          const { error } = await supabase.rpc("soft_delete_course", {
+            p_course_id: payloadId,
+          });
+          if (error) throw error;
+        } else {
+          const { error } = await supabase
+              .from(op.table)
+              .update({ deleted_at: new Date().toISOString() })
+              .eq("id", payloadId);
+          if (error) throw error;
+        }
         await db.table(op.table).delete(payloadId);
       }
       

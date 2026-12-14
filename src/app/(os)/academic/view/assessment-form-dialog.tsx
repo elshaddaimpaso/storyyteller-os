@@ -20,10 +20,12 @@ export function AssessmentFormDialog({
   courseId,
   initial,
   onClose,
+  onSaved,
 }: {
   courseId: string;
   initial: Assessment | null;
   onClose: () => void;
+  onSaved?: () => void;
 }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +50,7 @@ export function AssessmentFormDialog({
       createAssessment(courseId, input),
     onSuccess: (r) => {
       if (r.error) return setError(r.error);
+      onSaved?.();
       invalidate();
       onClose();
     },
@@ -62,6 +65,7 @@ export function AssessmentFormDialog({
     }) => updateAssessment(id, input),
     onSuccess: (r) => {
       if (r.error) return setError(r.error);
+      onSaved?.();
       invalidate();
       onClose();
     },

@@ -25,6 +25,25 @@ export async function createCourse(userId: string, input: CourseInput) {
   syncNow(userId).catch(console.error);
 }
 
+export async function deleteCourse(userId: string, id: string) {
+  const now = new Date().toISOString();
+
+  await db.transaction("rw", db.courses, db.sync_queue, async () => {
+    const existing = await db.courses.get(id);
+    if (!existing) return;
+
+    await db.courses.update(id, { _sync_status: "deleted", deleted_at: now });
+    await db.sync_queue.add({
+      type: "DELETE",
+      table: "courses",
+      payload: { id },
+      timestamp: Date.now(),
+    });
+  });
+
+  syncNow(userId).catch(console.error);
+}
+
 export async function updateTopicStatus(userId: string, id: string, status: TopicStatus) {
   const existing = await db.topics.get(id);
   if (!existing) return;

@@ -26,6 +26,25 @@ export async function createProject(userId: string, input: ProjectInput) {
   syncNow(userId).catch(console.error);
 }
 
+export async function deleteProject(userId: string, id: string) {
+  const now = new Date().toISOString();
+
+  await db.transaction("rw", db.projects, db.sync_queue, async () => {
+    const existing = await db.projects.get(id);
+    if (!existing) return;
+
+    await db.projects.update(id, { _sync_status: "deleted", deleted_at: now });
+    await db.sync_queue.add({
+      type: "DELETE",
+      table: "projects",
+      payload: { id },
+      timestamp: Date.now(),
+    });
+  });
+
+  syncNow(userId).catch(console.error);
+}
+
 export async function createMilestone(userId: string, projectId: string, input: MilestoneInput) {
   const milestone: LocalMilestone = {
     id: genUUID(), user_id: userId, project_id: projectId, ...input,
