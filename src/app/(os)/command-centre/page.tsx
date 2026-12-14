@@ -101,7 +101,10 @@ export default async function Page() {
   const stale = !lastRun || nowMs() - lastRun.getTime() > THIRTY_MINUTES_MS;
   if (stale) {
     after(async () => {
-      await generateNotificationsForUserWithClient(supabase, user.id);
+      const result = await generateNotificationsForUserWithClient(supabase, user.id);
+      if (result.error) {
+        console.error("Command-centre notification generation failed:", result.error);
+      }
     });
   }
 

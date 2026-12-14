@@ -18,6 +18,12 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "STORY OS",
   description: "THINK. LEARN. BUILD. LIVE.",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Story OS",
+    statusBarStyle: "default",
+  },
 };
 
 export default function RootLayout({

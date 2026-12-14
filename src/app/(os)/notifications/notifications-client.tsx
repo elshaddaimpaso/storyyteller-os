@@ -12,11 +12,14 @@ import {
 } from "@/lib/queries/notifications";
 import type { Notification } from "@/lib/schemas/notifications";
 import { Button } from "@/components/ui/button";
+import { PushNotificationsControl } from "./push-notifications-control";
 
 export function NotificationsClient({
   initialNotifications,
+  initialGenerationError,
 }: {
   initialNotifications: Notification[];
+  initialGenerationError: string | null;
 }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "unread">("unread");
@@ -87,6 +90,18 @@ export function NotificationsClient({
           )}
         </div>
       </div>
+
+      <PushNotificationsControl />
+      {refreshMut.data?.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {refreshMut.data.error}
+        </p>
+      )}
+      {initialGenerationError && (
+        <p role="alert" className="text-sm text-destructive">
+          {initialGenerationError}
+        </p>
+      )}
 
       <div className="flex gap-1 text-xs">
         {(["unread", "all"] as const).map((f) => (

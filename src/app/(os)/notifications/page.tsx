@@ -20,11 +20,18 @@ export default async function Page() {
 
   const lastRun = await getNotificationsLastRun();
   const stale = !lastRun || nowMs() - lastRun.getTime() > FIVE_MINUTES_MS;
+  let generationError: string | null = null;
   if (stale) {
-    await generateNotificationsForUser();
+    const result = await generateNotificationsForUser();
+    generationError = result.error;
   }
 
   const notifications = await listNotifications(100);
 
-  return <NotificationsClient initialNotifications={notifications} />;
+  return (
+    <NotificationsClient
+      initialNotifications={notifications}
+      initialGenerationError={generationError}
+    />
+  );
 }

@@ -47,7 +47,7 @@ export function TopBar({
   const initial = shortName.slice(0, 1).toUpperCase();
 
   return (
-    <GlassCard className="flex h-14 shrink-0 items-center gap-3 px-4">
+    <GlassCard className="z-50 flex h-14 shrink-0 items-center gap-3 overflow-visible px-4">
       <MobileNav />
 
       <div className="hidden items-center gap-3 text-xs text-muted-foreground md:flex">

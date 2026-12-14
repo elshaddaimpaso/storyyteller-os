@@ -1,6 +1,10 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import {
+  isWebPushConfigured,
+  sendWebPushNotifications,
+} from "@/lib/notifications/web-push";
 import type { Notification } from "@/lib/schemas/notifications";
 
 type ActionResult = { error: string | null };
@@ -136,6 +140,7 @@ export async function generateNotificationsForUserWithClient(
     supabase
       .from("tasks")
       .select("id, title, due_at")
+      .eq("user_id", userId)
       .is("deleted_at", null)
       .gte("due_at", todayStart)
       .lt("due_at", todayEnd)
@@ -144,6 +149,7 @@ export async function generateNotificationsForUserWithClient(
     supabase
       .from("tasks")
       .select("id, title, due_at")
+      .eq("user_id", userId)
       .is("deleted_at", null)
       .lt("due_at", todayStart)
       .neq("status", "done")
@@ -151,33 +157,39 @@ export async function generateNotificationsForUserWithClient(
     supabase
       .from("assessments")
       .select("id, title, scheduled_at, course_id")
+      .eq("user_id", userId)
       .is("deleted_at", null)
       .gte("scheduled_at", now.toISOString())
       .lt("scheduled_at", weekEnd),
     supabase
       .from("follow_ups")
       .select("id, title, due_on")
+      .eq("user_id", userId)
       .eq("status", "open")
       .is("deleted_at", null)
       .lte("due_on", today),
     supabase
       .from("project_milestones")
       .select("id, title, due_on, project_id")
+      .eq("user_id", userId)
       .is("deleted_at", null)
       .is("completed_at", null)
       .lt("due_on", today),
     supabase
       .from("habits")
       .select("id, name")
+      .eq("user_id", userId)
       .is("deleted_at", null)
       .eq("frequency", "daily"),
     supabase
       .from("habit_logs")
       .select("habit_id, count")
+      .eq("user_id", userId)
       .eq("log_date", today),
     supabase
       .from("daily_reviews")
       .select("id")
+      .eq("user_id", userId)
       .eq("review_date", today)
       .is("deleted_at", null)
       .maybeSingle(),
@@ -226,7 +238,7 @@ export async function generateNotificationsForUserWithClient(
       kind: "assessment_soon",
       title: `Assessment soon: ${a.title}`,
       body: `Scheduled ${when}`,
-      link_path: a.course_id ? `/academic/${a.course_id}` : "/academic",
+      link_path: a.course_id ? `/academic/view?id=${a.course_id}` : "/academic",
       dedupe_key: `assessment_soon:${a.id}:${today}`,
     });
   }
@@ -246,7 +258,7 @@ export async function generateNotificationsForUserWithClient(
       kind: "milestone_overdue",
       title: `Milestone overdue: ${m.title}`,
       body: `Was due ${m.due_on}`,
-      link_path: `/projects/${m.project_id}`,
+      link_path: `/projects/view?id=${m.project_id}`,
       dedupe_key: `milestone_overdue:${m.id}:${today}`,
     });
   }
@@ -285,6 +297,38 @@ export async function generateNotificationsForUserWithClient(
       { onConflict: "user_id,dedupe_key", ignoreDuplicates: true }
     );
     if (error) return { error: error.message };
+  }
+
+  if (isWebPushConfigured()) {
+    const recentCutoff = addDays(startOfDay(now), -7).toISOString();
+    const { data: pendingPush, error: pendingPushError } = await supabase
+      .from("notifications")
+      .select("id, title, body, link_path")
+      .eq("user_id", userId)
+      .is("push_processed_at", null)
+      .is("dismissed_at", null)
+      .gte("created_at", recentCutoff)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (pendingPushError) return { error: pendingPushError.message };
+
+    if (pendingPush?.length) {
+      try {
+        await sendWebPushNotifications(supabase, userId, pendingPush);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Web Push delivery failed.";
+        console.error("Web Push delivery failed:", message);
+        return { error: message };
+      }
+
+      const { error: processedError } = await supabase
+        .from("notifications")
+        .update({ push_processed_at: now.toISOString() })
+        .eq("user_id", userId)
+        .in("id", pendingPush.map((notification) => notification.id));
+      if (processedError) return { error: processedError.message };
+    }
   }
 
   await supabase
