@@ -25,6 +25,8 @@ export const noteInputSchema = z.object({
   content: z.string().max(200_000).default(""),
   collection: noteCollectionSchema.default("inbox"),
   is_pinned: z.boolean().default(false),
+  topic_id: z.string().uuid().nullable().default(null),
+  lecture_id: z.string().uuid().nullable().default(null),
 });
 export type NoteInput = z.infer<typeof noteInputSchema>;
 
@@ -43,6 +45,8 @@ export type Note = {
   content: string;
   collection: NoteCollection;
   is_pinned: boolean;
+  topic_id: string | null;
+  lecture_id: string | null;
   deleted_at: string | null;
   created_at: string;
   updated_at: string;

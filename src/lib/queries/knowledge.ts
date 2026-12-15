@@ -16,7 +16,7 @@ type ActionResult = { error: string | null };
 type CreateNoteResult = { id: string | null; error: string | null };
 
 const NOTE_FIELDS =
-  "id, user_id, title, content, collection, is_pinned, deleted_at, created_at, updated_at";
+  "id, user_id, title, content, collection, is_pinned, topic_id, lecture_id, deleted_at, created_at, updated_at";
 
 // ---- Fetch -------------------------------------------------
 
@@ -53,10 +53,22 @@ export async function getNote(id: string): Promise<{
   tags: Tag[];
   sources: Source[];
   allTags: Tag[];
+  academicLinks: {
+    topic: { id: string; title: string; courseId: string | null } | null;
+    lecture: { id: string; title: string; courseId: string } | null;
+  };
 }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { note: null, tags: [], sources: [], allTags: [] };
+  if (!user) {
+    return {
+      note: null,
+      tags: [],
+      sources: [],
+      allTags: [],
+      academicLinks: { topic: null, lecture: null },
+    };
+  }
 
   const [noteRes, allTagsRes] = await Promise.all([
     supabase.from("notes").select(NOTE_FIELDS).eq("id", id).is("deleted_at", null).maybeSingle(),
@@ -64,14 +76,44 @@ export async function getNote(id: string): Promise<{
   ]);
 
   if (!noteRes.data) {
-    return { note: null, tags: [], sources: [], allTags: [] };
+    return {
+      note: null,
+      tags: [],
+      sources: [],
+      allTags: [],
+      academicLinks: { topic: null, lecture: null },
+    };
   }
 
-  const [tagLinksRes, sourcesRes] = await Promise.all([
+  const [tagLinksRes, sourcesRes, topicRes, lectureRes] = await Promise.all([
     supabase.from("note_tags").select("tag_id").eq("note_id", id),
     supabase.from("sources").select("*").eq("note_id", id).order("created_at"),
+    noteRes.data.topic_id
+      ? supabase
+          .from("topics")
+          .select("id, title, module_id")
+          .eq("id", noteRes.data.topic_id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+    noteRes.data.lecture_id
+      ? supabase
+          .from("lectures")
+          .select("id, title, course_id")
+          .eq("id", noteRes.data.lecture_id)
+          .eq("user_id", user.id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
+  const topicModuleRes = topicRes.data
+    ? await supabase
+        .from("modules")
+        .select("course_id")
+        .eq("id", topicRes.data.module_id)
+        .eq("user_id", user.id)
+        .maybeSingle()
+    : null;
   const tagIds = (tagLinksRes.data ?? []).map((r) => r.tag_id);
   const tagsRes = tagIds.length
     ? await supabase.from("tags").select("*").in("id", tagIds).order("name")
@@ -82,6 +124,22 @@ export async function getNote(id: string): Promise<{
     tags: (tagsRes.data ?? []) as Tag[],
     sources: (sourcesRes.data ?? []) as Source[],
     allTags: (allTagsRes.data ?? []) as Tag[],
+    academicLinks: {
+      topic: topicRes.data
+        ? {
+            id: topicRes.data.id,
+            title: topicRes.data.title,
+            courseId: topicModuleRes?.data?.course_id ?? null,
+          }
+        : null,
+      lecture: lectureRes.data
+        ? {
+            id: lectureRes.data.id,
+            title: lectureRes.data.title,
+            courseId: lectureRes.data.course_id,
+          }
+        : null,
+    },
   };
 }
 

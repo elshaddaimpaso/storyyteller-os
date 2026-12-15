@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Play, Pause, RotateCcw, Focus } from "lucide-react";
-import { GlassCard } from "./glass-card";
+import { DashboardWidgetCard } from "./dashboard-widget-card";
 import { Button } from "./button";
 
 export function FocusWidget() {
@@ -36,7 +36,10 @@ export function FocusWidget() {
   const strokeDashoffset = circumference - (progress / 100) * circumference;
 
   return (
-    <GlassCard className="flex h-full flex-col items-center justify-center p-6 md:p-8">
+    <DashboardWidgetCard
+      widgetId="focus-timer"
+      className="flex h-full flex-col items-center justify-center p-6 md:p-8"
+    >
       <div className="relative flex size-40 items-center justify-center">
         {/* SVG Ring */}
         <svg className="absolute inset-0 size-full -rotate-90">
@@ -105,6 +108,6 @@ export function FocusWidget() {
           <Focus className="size-4" />
         </Button>
       </div>
-    </GlassCard>
+    </DashboardWidgetCard>
   );
 }

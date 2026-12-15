@@ -75,6 +75,52 @@ export function NoteDetailClient() {
         {note.content || <span className="text-muted-foreground">This note is empty.</span>}
       </article>
 
+      {(note.topic_id || note.lecture_id) && (
+        <section className="rounded-lg border bg-card p-4">
+          <h2 className="mb-3 text-sm font-semibold">Related learning</h2>
+          {!cloudData ? (
+            <p className="text-xs text-muted-foreground">Loading linked items…</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {note.topic_id && (
+                <li>
+                  <span className="mr-2 text-xs text-muted-foreground">Topic</span>
+                  {cloudData.academicLinks.topic ? (
+                    <Link
+                      href={
+                        cloudData.academicLinks.topic.courseId
+                          ? `/academic/view?id=${encodeURIComponent(cloudData.academicLinks.topic.courseId)}`
+                          : "/academic"
+                      }
+                      className="hover:underline"
+                    >
+                      {cloudData.academicLinks.topic.title}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">Unavailable</span>
+                  )}
+                </li>
+              )}
+              {note.lecture_id && (
+                <li>
+                  <span className="mr-2 text-xs text-muted-foreground">Lecture</span>
+                  {cloudData.academicLinks.lecture ? (
+                    <Link
+                      href={`/academic/view?id=${encodeURIComponent(cloudData.academicLinks.lecture.courseId)}`}
+                      className="hover:underline"
+                    >
+                      {cloudData.academicLinks.lecture.title}
+                    </Link>
+                  ) : (
+                    <span className="text-muted-foreground">Unavailable</span>
+                  )}
+                </li>
+              )}
+            </ul>
+          )}
+        </section>
+      )}
+
       {cloudData && (
         <>
           <TagsPanel noteId={note.id} tags={tags} allTags={allTags} onChange={() => qc.invalidateQueries({ queryKey: ["note-relations", noteId] })} />

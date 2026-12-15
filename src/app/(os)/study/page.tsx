@@ -1,17 +1,42 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { listRecentSessions, listStudyGoals } from "@/lib/queries/study";
+import {
+  getStudySessionById,
+  listRecentSessions,
+  listStudyAcademicOptions,
+  listStudyGoals,
+} from "@/lib/queries/study";
 import { StudyClient } from "./study-client";
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ session?: string }>;
+}) {
+  const { session: selectedSessionId } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
 
-  const [sessions, goals] = await Promise.all([
+  const [sessions, goals, academicOptions, selectedSession] = await Promise.all([
     listRecentSessions(50),
     listStudyGoals(),
+    listStudyAcademicOptions(),
+    selectedSessionId ? getStudySessionById(selectedSessionId) : null,
   ]);
+  const initialSessions =
+    selectedSession && !sessions.some((session) => session.id === selectedSession.id)
+      ? [...sessions, selectedSession]
+      : sessions;
 
-  return <StudyClient userId={user.id} initialSessions={sessions} initialGoals={goals} />;
+  return (
+    <StudyClient
+      userId={user.id}
+      initialSessions={initialSessions}
+      initialGoals={goals}
+      courses={academicOptions.courses}
+      topics={academicOptions.topics}
+      selectedSessionId={selectedSessionId}
+    />
+  );
 }

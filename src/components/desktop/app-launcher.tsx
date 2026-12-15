@@ -2,7 +2,16 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Loader2, Plus, ArrowRight, FileText, CheckSquare, FolderKanban } from "lucide-react";
+import {
+  Search,
+  Loader2,
+  Plus,
+  ArrowRight,
+  FileText,
+  CheckSquare,
+  FolderKanban,
+  GraduationCap,
+} from "lucide-react";
 import { useShell } from "@/stores/shell";
 import { allNavItems } from "@/lib/nav";
 import { cn } from "@/lib/utils";
@@ -10,8 +19,8 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { globalSearch, type SearchResult } from "@/lib/queries/search";
 
 const quickActions = [
-  { id: "new-task", label: "Create New Task", href: "/tasks?new=true", icon: Plus },
-  { id: "new-note", label: "Create New Note", href: "/knowledge?new=true", icon: Plus },
+  { id: "new-task", label: "Quick capture: task", href: "/tasks?new=true", icon: Plus },
+  { id: "new-note", label: "Quick capture: note", href: "/knowledge?new=true", icon: Plus },
   { id: "settings", label: "Open Settings", href: "/settings", icon: Plus },
 ];
 
@@ -21,7 +30,9 @@ export function AppLauncher() {
   const setOpen = useShell((s) => s.setLauncherOpen);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
+  const [resultsForQuery, setResultsForQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
   
   const inputRef = useRef<HTMLInputElement>(null);
@@ -50,28 +61,45 @@ export function AppLauncher() {
 
   // Debounced Search
   useEffect(() => {
+    let cancelled = false;
+
     if (query.trim().length < 2) {
-      const timer = setTimeout(() => {
+      const resetTimer = setTimeout(() => {
+        if (cancelled) return;
         setResults([]);
         setIsSearching(false);
+        setSearchError(false);
       }, 0);
-      return () => clearTimeout(timer);
+      return () => {
+        cancelled = true;
+        clearTimeout(resetTimer);
+      };
     }
 
-    const loadingTimer = setTimeout(() => setIsSearching(true), 0);
+    const loadingTimer = setTimeout(() => {
+      if (!cancelled) {
+        setSearchError(false);
+        setIsSearching(true);
+      }
+    }, 0);
 
     const searchTimer = setTimeout(async () => {
       try {
         const res = await globalSearch(query);
-        setResults(res);
+        if (!cancelled) {
+          setResults(res);
+          setResultsForQuery(query);
+        }
       } catch (err) {
         console.error(err);
+        if (!cancelled) setSearchError(true);
       } finally {
-        setIsSearching(false);
+        if (!cancelled) setIsSearching(false);
       }
     }, 300);
 
     return () => {
+      cancelled = true;
       clearTimeout(loadingTimer);
       clearTimeout(searchTimer);
     };
@@ -86,13 +114,14 @@ export function AppLauncher() {
   const actionResults = query === ""
     ? quickActions.filter(a => a.label.toLowerCase().includes(query.toLowerCase()))
     : [];
-  const dbResults = results;
+  const dbResults =
+    query.trim().length >= 2 && resultsForQuery === query ? results : [];
 
   // FIX 1: Ensure all items have an 'id' property for the React key
   const allItems = [
     ...navResults.map(n => ({ ...n, type: 'nav' as const, id: n.href })),
     ...actionResults.map(a => ({ ...a, type: 'action' as const })),
-    ...dbResults.map(d => ({ ...d, type: 'db' as const }))
+    ...dbResults.map(d => ({ ...d, resultType: d.type, type: 'db' as const, id: `${d.type}:${d.id}` }))
   ];
 
   const handleSelect = (index: number) => {
@@ -109,6 +138,7 @@ export function AppLauncher() {
   };
 
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (allItems.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setSelectedIndex((i) => (i + 1) % allItems.length);
@@ -160,7 +190,11 @@ export function AppLauncher() {
         <div className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar">
           {allItems.length === 0 ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
-              No results found for &quot;{query}&quot;
+              {searchError
+                ? "Search is unavailable right now. Please try again."
+                : query.trim().length < 2
+                  ? "Type at least two characters to search."
+                  : `No results found for "${query}"`}
             </div>
           ) : (
             <ul ref={listRef} className="space-y-1">
@@ -194,9 +228,19 @@ export function AppLauncher() {
                   Icon = item.icon;
                   title = item.label;
                 } else if (item.type === 'db') {
-                  Icon = item.type === 'db' && item.subtitle?.startsWith('Task') ? CheckSquare 
-                       : item.subtitle?.startsWith('Note') ? FileText 
-                       : FolderKanban;
+                  switch (item.resultType) {
+                    case "task":
+                      Icon = CheckSquare;
+                      break;
+                    case "note":
+                      Icon = FileText;
+                      break;
+                    case "project":
+                      Icon = FolderKanban;
+                      break;
+                    default:
+                      Icon = GraduationCap;
+                  }
                   title = item.title;
                   subtitle = item.subtitle || "";
                 }

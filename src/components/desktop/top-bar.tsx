@@ -60,12 +60,12 @@ export function TopBar({
       <div className="ml-auto flex items-center gap-1.5">
         <button
           onClick={() => setLauncherOpen(true)}
-          className="hidden items-center gap-2 rounded-xl border border-white/5 bg-black/20 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground md:flex"
-          aria-label="Open app launcher"
+          className="flex items-center gap-2 rounded-xl border border-white/5 bg-black/20 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"
+          aria-label="Open search and quick capture"
         >
           <Search className="size-3.5" strokeWidth={1.75} />
-          <span>Search</span>
-          <kbd className="rounded bg-white/10 px-1 py-px font-mono text-[10px]">
+          <span className="hidden sm:inline">Search / capture</span>
+          <kbd className="hidden rounded bg-white/10 px-1 py-px font-mono text-[10px] md:block">
             ⌘K
           </kbd>
         </button>

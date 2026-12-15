@@ -19,6 +19,8 @@ describe("Story OS local database", () => {
       user_id: "user-1",
       subject: "Physics",
       topic: "Waves",
+      course_id: null,
+      topic_id: null,
       session_type: "focus",
       start_time: "2026-12-15T10:00:00.000Z",
       end_time: "2026-12-15T10:25:00.000Z",

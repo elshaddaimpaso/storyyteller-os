@@ -18,6 +18,15 @@ export function ProjectDetailClient() {
 
   const project = useLiveQuery(() => projectId ? db.projects.get(projectId) : undefined, [projectId]);
   const milestones = useLiveQuery(() => projectId ? db.project_milestones.where("project_id").equals(projectId).filter(m => m._sync_status !== "deleted").toArray() : [], [projectId]);
+  const projectTasks = useLiveQuery(() =>
+    project?.user_id
+      ? db.tasks
+          .where("user_id")
+          .equals(project.user_id)
+          .filter((task) => task._sync_status !== "deleted" && task.project_id === projectId)
+          .toArray()
+      : [],
+  [project?.user_id, projectId], []);
 
   if (!projectId) return <div className="p-10 text-center">No project ID provided.</div>;
   if (!project) return <div className="p-10 text-center">Loading project...</div>;
@@ -33,6 +42,31 @@ export function ProjectDetailClient() {
         </div>
         <Button variant="outline" onClick={() => setShowEdit(true)}>Edit</Button>
       </div>
+
+      <section>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold">Linked tasks</h2>
+          <Link href="/tasks" className="text-xs text-muted-foreground hover:underline">
+            Manage tasks →
+          </Link>
+        </div>
+        {projectTasks?.length === 0 ? (
+          <p className="rounded-md border bg-muted/40 p-4 text-xs text-muted-foreground">
+            No tasks linked to this project yet.
+          </p>
+        ) : (
+          <ul className="divide-y rounded-lg border bg-card">
+            {projectTasks?.map((task) => (
+              <li key={task.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                <span className="shrink-0 text-xs capitalize text-muted-foreground">
+                  {task.status.replace("_", " ")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section>
         <div className="mb-3 flex items-center justify-between">

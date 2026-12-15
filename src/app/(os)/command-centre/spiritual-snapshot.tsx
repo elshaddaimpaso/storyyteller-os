@@ -7,6 +7,7 @@ import { listPrayers, togglePrayerAnswered } from "@/lib/queries/spiritual";
 import type { Prayer } from "@/lib/schemas/spiritual";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PriorityBadge } from "@/components/ui/priority-badge";
+import { DashboardWidgetCard } from "@/components/ui/dashboard-widget-card";
 
 export function SpiritualSnapshot({
   initialPrayers,
@@ -37,7 +38,11 @@ export function SpiritualSnapshot({
   const active = prayers.filter((p) => !p.answered).slice(0, 3);
 
   return (
-    <section className="flex flex-col rounded-xl border bg-card p-5 shadow-soft">
+    <DashboardWidgetCard
+      widgetId="spiritual"
+      variant="surface"
+      className="flex flex-col"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight">Spiritual</h2>
@@ -89,6 +94,6 @@ export function SpiritualSnapshot({
       >
         Open spiritual →
       </Link>
-    </section>
+    </DashboardWidgetCard>
   );
 }

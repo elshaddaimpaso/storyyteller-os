@@ -12,9 +12,17 @@ import type { Assessment } from "@/lib/schemas/academic";
 import { CourseFormDialog } from "./course-form-dialog";
 import { AssessmentFormDialog } from "./view/assessment-form-dialog";
 
-export function AcademicClient({ userId }: { userId: string }) {
+export function AcademicClient({
+  userId,
+  initialTab = "courses",
+  selectedAssessmentId,
+}: {
+  userId: string;
+  initialTab?: "courses" | "assessments";
+  selectedAssessmentId?: string;
+}) {
   const [showCreate, setShowCreate] = useState(false);
-  const [activeTab, setActiveTab] = useState<"courses" | "assessments">("courses");
+  const [activeTab, setActiveTab] = useState<"courses" | "assessments">(initialTab);
   const [deletingCourseId, setDeletingCourseId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [assessmentCourseId, setAssessmentCourseId] = useState("");
@@ -63,6 +71,18 @@ export function AcademicClient({ userId }: { userId: string }) {
     if (!b.scheduled_at) return -1;
     return a.scheduled_at.localeCompare(b.scheduled_at);
   });
+
+  useEffect(() => {
+    if (!selectedAssessmentId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const assessmentElement = document.getElementById(
+        `assessment-${selectedAssessmentId}`
+      );
+      assessmentElement?.scrollIntoView({ behavior: "smooth", block: "center" });
+      assessmentElement?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedAssessmentId, assessments.length]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
@@ -190,7 +210,9 @@ export function AcademicClient({ userId }: { userId: string }) {
               {sortedAssessments.map((assessment) => (
                 <li
                   key={assessment.id}
-                  className="flex flex-wrap items-start justify-between gap-3 p-3"
+                  id={`assessment-${assessment.id}`}
+                  tabIndex={-1}
+                  className="flex flex-wrap items-start justify-between gap-3 p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{assessment.title}</p>

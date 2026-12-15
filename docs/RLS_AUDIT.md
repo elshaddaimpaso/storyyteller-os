@@ -48,6 +48,12 @@ To verify that RLS is correctly enforced:
 
 **Note**: The `automation_runs` table is a single-row-per-user table. RLS is enforced.
 
+## Learning record relationships
+
+The learning relationships migration adds nullable `course_id` and `topic_id` references to `study_sessions`, and nullable `topic_id` and `lecture_id` references to `notes`. Foreign keys protect record existence, and database triggers reject links to records owned by another user. A study session's selected topic must belong to its selected course; selecting a topic without a course fills the course reference from the topic's module.
+
+Tasks already use the nullable `project_id` relationship. These changes do not add or relax RLS policies; verify the existing per-user policies after applying the migration.
+
 ## Verifying Policies via Supabase SQL Editor
 
 Run this query to see all active RLS policies:

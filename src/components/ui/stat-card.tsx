@@ -1,6 +1,9 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { GlassCard } from "./glass-card";
+import {
+  DashboardWidgetCard,
+} from "./dashboard-widget-card";
+import type { DashboardWidgetId } from "@/stores/appearance";
 
 export type Accent =
   | "blue"
@@ -48,6 +51,7 @@ export function StatCard({
   icon: Icon,
   accent = "neutral",
   highlight = false,
+  widgetId,
 }: {
   label: string;
   value: string | number;
@@ -55,10 +59,14 @@ export function StatCard({
   icon: LucideIcon;
   accent?: Accent;
   highlight?: boolean;
+  widgetId: DashboardWidgetId;
 }) {
   if (highlight) {
     return (
-      <GlassCard className="relative overflow-hidden border-none bg-[var(--accent-primary)] p-5 shadow-[0_0_40px_-10px_var(--accent-primary)]">
+      <DashboardWidgetCard
+        widgetId={widgetId}
+        className="relative overflow-hidden border-none bg-[var(--accent-primary)] p-5 shadow-[0_0_40px_-10px_var(--accent-primary)]"
+      >
         <div className="flex items-start justify-between gap-3">
           <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-black/60">
             {label}
@@ -75,12 +83,15 @@ export function StatCard({
             </p>
           )}
         </div>
-      </GlassCard>
+      </DashboardWidgetCard>
     );
   }
 
   return (
-    <GlassCard className="flex flex-col justify-between p-5 transition-colors hover:border-white/20">
+    <DashboardWidgetCard
+      widgetId={widgetId}
+      className="flex flex-col justify-between p-5 transition-colors hover:border-white/20"
+    >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
           {label}
@@ -110,6 +121,6 @@ export function StatCard({
           </p>
         )}
       </div>
-    </GlassCard>
+    </DashboardWidgetCard>
   );
 }

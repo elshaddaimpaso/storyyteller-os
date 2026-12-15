@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, type LocalTask } from "@/lib/local-db/db";
 import { deleteTask, toggleTaskComplete } from "@/lib/local-db/task-repository";
@@ -21,10 +22,12 @@ export function TasksClient({
   userId,
   projects,
   isNew = false,
+  selectedTaskId,
 }: {
   userId: string;
   projects: Project[];
   isNew?: boolean;
+  selectedTaskId?: string;
 }) {
   const [showForm, setShowForm] = useState(isNew);
   const [editing, setEditing] = useState<LocalTask | null>(null);
@@ -44,6 +47,17 @@ export function TasksClient({
   );
 
   const filtered = filter === "all" ? tasks : tasks.filter((t) => t.status === filter);
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
+
+  useEffect(() => {
+    if (!selectedTaskId) return;
+    const frame = window.requestAnimationFrame(() => {
+      const taskElement = document.getElementById(`task-${selectedTaskId}`);
+      taskElement?.scrollIntoView({ behavior: "smooth", block: "center" });
+      taskElement?.focus({ preventScroll: true });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [selectedTaskId, filtered.length]);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
@@ -87,7 +101,12 @@ export function TasksClient({
       ) : (
         <ul className="divide-y rounded-xl border bg-card shadow-soft">
           {filtered.map((task) => (
-            <li key={task.id} className="flex items-start gap-3 p-4">
+            <li
+              key={task.id}
+              id={`task-${task.id}`}
+              tabIndex={-1}
+              className="flex items-start gap-3 p-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent-primary)]"
+            >
               <input
                 type="checkbox"
                 checked={task.status === "done"}
@@ -127,6 +146,17 @@ export function TasksClient({
                       <span>
                         Due {new Date(task.due_at).toLocaleDateString()}
                       </span>
+                    </>
+                  )}
+                  {task.project_id && (
+                    <>
+                      <span>·</span>
+                      <Link
+                        href={`/projects/view?id=${encodeURIComponent(task.project_id)}`}
+                        className="hover:text-foreground hover:underline"
+                      >
+                        {projectsById.get(task.project_id)?.name ?? "Project"}
+                      </Link>
                     </>
                   )}
                   {task._sync_status === "pending" && (

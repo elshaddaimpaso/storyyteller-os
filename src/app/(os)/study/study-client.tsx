@@ -1,7 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { listRecentSessions, listStudyGoals } from "@/lib/queries/study";
+import {
+  getStudySessionById,
+  listRecentSessions,
+  listStudyGoals,
+  type StudyCourseOption,
+  type StudyTopicOption,
+} from "@/lib/queries/study";
 import type { StudySession, StudyGoal } from "@/lib/schemas/study";
 import { StudyTimer } from "./study-timer";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -12,14 +18,28 @@ export function StudyClient({
   userId,
   initialSessions,
   initialGoals,
+  courses,
+  topics,
+  selectedSessionId,
 }: {
   userId: string;
   initialSessions: StudySession[];
   initialGoals: StudyGoal[];
+  courses: StudyCourseOption[];
+  topics: StudyTopicOption[];
+  selectedSessionId?: string;
 }) {
   const { data: sessions = initialSessions } = useQuery({
-    queryKey: ["study-sessions"],
-    queryFn: () => listRecentSessions(50),
+    queryKey: ["study-sessions", selectedSessionId ?? null],
+    queryFn: async () => {
+      const recentSessions = await listRecentSessions(50);
+      if (!selectedSessionId) return recentSessions;
+      const selectedSession = await getStudySessionById(selectedSessionId);
+      return selectedSession &&
+        !recentSessions.some((session) => session.id === selectedSession.id)
+        ? [...recentSessions, selectedSession]
+        : recentSessions;
+    },
     initialData: initialSessions,
   });
 
@@ -43,8 +63,13 @@ export function StudyClient({
       <div className="grid gap-4 md:grid-cols-3">
         {/* Main Timer Area */}
         <div className="md:col-span-2 space-y-4">
-          <StudyTimer userId={userId} />
-          <SessionHistory sessions={sessions} />
+          <StudyTimer userId={userId} courses={courses} topics={topics} />
+          <SessionHistory
+            sessions={sessions}
+            courses={courses}
+            topics={topics}
+            selectedSessionId={selectedSessionId}
+          />
         </div>
 
         {/* Sidebar Area */}

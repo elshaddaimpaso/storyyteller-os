@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { useTheme } from "next-themes";
 import {
   useAppearance,
   accentHexMap,
+  dashboardWidgetOptions,
   type PresetAccentColor,
   type ThemeMode,
 } from "@/stores/appearance";
@@ -31,11 +33,17 @@ export function AppearanceSettings() {
   const { theme, setTheme } = useTheme();
   const { 
     accent, setAccent, customAccent, setCustomAccent,
+    widgetColors, setWidgetColor, clearWidgetColor,
     glassOpacity, setGlassOpacity, 
     glassBlur, setGlassBlur,
     bgImage, setBgImage,
     reset
   } = useAppearance();
+  const [selectedWidget, setSelectedWidget] =
+    useState<(typeof dashboardWidgetOptions)[number]["id"]>(
+      dashboardWidgetOptions[0].id
+    );
+  const selectedWidgetColor = widgetColors[selectedWidget];
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -128,6 +136,66 @@ export function AppearanceSettings() {
           <span className="text-sm font-medium">Custom colour</span>
           <span className="font-mono text-xs text-muted-foreground">{customAccent.toUpperCase()}</span>
         </label>
+      </GlassCard>
+
+      <GlassCard className="space-y-4 p-5">
+        <div>
+          <h3 className="text-sm font-semibold tracking-tight">Dashboard widget colours</h3>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Set a different colour for each card. Glass blur and transparency remain unchanged.
+          </p>
+        </div>
+
+        <label className="block text-xs font-medium">
+          Widget
+          <select
+            value={selectedWidget}
+            onChange={(event) => {
+              const selected = dashboardWidgetOptions.find(
+                (widget) => widget.id === event.target.value
+              );
+              if (selected) setSelectedWidget(selected.id);
+            }}
+            className="mt-1 w-full rounded-xl border border-white/10 bg-background px-3 py-2 text-sm text-foreground"
+          >
+            {dashboardWidgetOptions.map((widget) => (
+              <option key={widget.id} value={widget.id}>
+                {widget.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-black/20 p-3">
+            <input
+              type="color"
+              value={selectedWidgetColor ?? "#ffffff"}
+              onChange={(event) =>
+                setWidgetColor(selectedWidget, event.target.value)
+              }
+              aria-label={`Choose a color for ${
+                dashboardWidgetOptions.find(
+                  (widget) => widget.id === selectedWidget
+                )?.label
+              }`}
+              className="size-10 cursor-pointer rounded-lg border-0 bg-transparent p-0"
+            />
+            <span className="text-sm font-medium">
+              {selectedWidgetColor
+                ? selectedWidgetColor.toUpperCase()
+                : "Default glass surface"}
+            </span>
+          </label>
+          <Button
+            variant="outline"
+            onClick={() => clearWidgetColor(selectedWidget)}
+            disabled={!selectedWidgetColor}
+            className="border-white/10"
+          >
+            Use default
+          </Button>
+        </div>
       </GlassCard>
 
       <GlassCard className="p-5">

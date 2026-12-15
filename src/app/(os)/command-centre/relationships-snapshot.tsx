@@ -8,6 +8,7 @@ import { setFollowUpStatus } from "@/lib/queries/relationships";
 import type { FollowUp } from "@/lib/schemas/relationships";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PriorityBadge } from "@/components/ui/priority-badge";
+import { DashboardWidgetCard } from "@/components/ui/dashboard-widget-card";
 
 export type UpcomingImportantDate = {
   contact_id: string;
@@ -43,7 +44,11 @@ export function RelationshipsSnapshot({
     initialFollowUps.length === 0 && importantDates.length === 0;
 
   return (
-    <section className="flex flex-col rounded-xl border bg-card p-5 shadow-soft">
+    <DashboardWidgetCard
+      widgetId="relationships"
+      variant="surface"
+      className="flex flex-col"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight">
@@ -171,6 +176,6 @@ export function RelationshipsSnapshot({
           </Link>
         </>
       )}
-    </section>
+    </DashboardWidgetCard>
   );
 }

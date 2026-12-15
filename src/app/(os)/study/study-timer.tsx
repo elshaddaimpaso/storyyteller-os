@@ -7,6 +7,10 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
 import { db, type LocalStudySession } from "@/lib/local-db/db";
 import { syncNow } from "@/lib/local-db/sync";
+import type {
+  StudyCourseOption,
+  StudyTopicOption,
+} from "@/lib/queries/study";
 
 const DEFAULT_DURATIONS = {
   focus: 25,
@@ -74,7 +78,15 @@ function parseSavedDurations(saved: string | null): {
   }
 }
 
-export function StudyTimer({ userId }: { userId: string }) {
+export function StudyTimer({
+  userId,
+  courses,
+  topics,
+}: {
+  userId: string;
+  courses: StudyCourseOption[];
+  topics: StudyTopicOption[];
+}) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>("focus");
   const savedSettings = useSyncExternalStore(
@@ -99,7 +111,12 @@ export function StudyTimer({ userId }: { userId: string }) {
   // Tracking for the database
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
+  const [courseId, setCourseId] = useState("");
+  const [topicId, setTopicId] = useState("");
   const [startTime, setStartTime] = useState<Date | null>(null);
+  const selectedCourse = courses.find((course) => course.id === courseId);
+  const selectedTopic = topics.find((item) => item.id === topicId);
+  const availableTopics = topics.filter((item) => item.course_id === courseId);
   
   // Refs for accurate background timing
   const targetEndTimeRef = useRef<number | null>(null);
@@ -135,6 +152,8 @@ export function StudyTimer({ userId }: { userId: string }) {
     mutationFn: async (input: {
       subject: string;
       topic: string | null;
+      course_id: string | null;
+      topic_id: string | null;
       session_type: Mode;
       start_time: string;
       end_time: string;
@@ -177,6 +196,8 @@ export function StudyTimer({ userId }: { userId: string }) {
       setTimeLeftOverride(null);
       setSubject("");
       setTopic("");
+      setCourseId("");
+      setTopicId("");
       setStartTime(null);
       setSaveMessage("Session saved locally. Synchronization will retry in the background.");
     },
@@ -249,8 +270,10 @@ export function StudyTimer({ userId }: { userId: string }) {
     }
 
     saveMut.mutate({
-      subject: subject || "General Study",
-      topic: topic || null,
+      subject: selectedCourse?.title || subject || "General Study",
+      topic: selectedTopic?.title || topic || null,
+      course_id: courseId || null,
+      topic_id: topicId || null,
       session_type: mode,
       start_time: startTime.toISOString(),
       end_time: end.toISOString(),
@@ -396,6 +419,38 @@ export function StudyTimer({ userId }: { userId: string }) {
 
       {/* Optional Context Inputs */}
       <div className="mt-8 w-full max-w-sm space-y-3">
+        <select
+          value={courseId}
+          onChange={(event) => {
+            setCourseId(event.target.value);
+            setTopicId("");
+          }}
+          aria-label="Link study session to a course"
+          className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-foreground"
+        >
+          <option value="">No course (use free-text subject)</option>
+          {courses.map((course) => (
+            <option key={course.id} value={course.id}>
+              {course.code ? `${course.code} · ` : ""}{course.title}
+            </option>
+          ))}
+        </select>
+        <select
+          value={topicId}
+          onChange={(event) => setTopicId(event.target.value)}
+          disabled={!courseId || availableTopics.length === 0}
+          aria-label="Link study session to a topic"
+          className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-foreground disabled:opacity-50"
+        >
+          <option value="">
+            {courseId ? "No topic (optional)" : "Choose a course to select a topic"}
+          </option>
+          {availableTopics.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.title}
+            </option>
+          ))}
+        </select>
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}

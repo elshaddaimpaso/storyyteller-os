@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "@/lib/local-db/db";
 import { createNote, updateNote } from "@/lib/local-db/note-repository";
 import type { LocalNote } from "@/lib/local-db/db";
 import type { NoteCollection } from "@/lib/schemas/knowledge";
@@ -36,6 +38,64 @@ export function NoteFormDialog({
     initial?.collection ?? "inbox"
   );
   const [isPinned, setIsPinned] = useState(initial?.is_pinned ?? false);
+  const [topicId, setTopicId] = useState(initial?.topic_id ?? "");
+  const [lectureId, setLectureId] = useState(initial?.lecture_id ?? "");
+
+  const academicOptions = useLiveQuery(
+    async () => {
+      const [topics, lectures, modules, courses] = await Promise.all([
+        db.topics
+          .where("user_id")
+          .equals(userId)
+          .filter((item) => item._sync_status !== "deleted" && !item.deleted_at)
+          .toArray(),
+        db.lectures
+          .where("user_id")
+          .equals(userId)
+          .filter((item) => item._sync_status !== "deleted" && !item.deleted_at)
+          .toArray(),
+        db.modules
+          .where("user_id")
+          .equals(userId)
+          .filter((item) => item._sync_status !== "deleted" && !item.deleted_at)
+          .toArray(),
+        db.courses
+          .where("user_id")
+          .equals(userId)
+          .filter((item) => item._sync_status !== "deleted" && !item.deleted_at)
+          .toArray(),
+      ]);
+      const modulesById = new Map(modules.map((module) => [module.id, module]));
+      const coursesById = new Map(courses.map((course) => [course.id, course]));
+
+      return {
+        topics: topics.map((item) => {
+          const courseModule = modulesById.get(item.module_id);
+          const course = courseModule ? coursesById.get(courseModule.course_id) : undefined;
+          return {
+            id: item.id,
+            label: [course?.title, courseModule?.title, item.title]
+              .filter(Boolean)
+              .join(" · "),
+          };
+        }),
+        lectures: lectures.map((item) => ({
+          id: item.id,
+          label: [
+            coursesById.get(item.course_id)?.title,
+            item.title,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        })),
+      };
+    },
+    [userId],
+    {
+      topics: [] as { id: string; label: string }[],
+      lectures: [] as { id: string; label: string }[],
+    }
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,6 +107,8 @@ export function NoteFormDialog({
       content,
       collection,
       is_pinned: isPinned,
+      topic_id: topicId || null,
+      lecture_id: lectureId || null,
     };
 
     try {
@@ -107,6 +169,44 @@ export function NoteFormDialog({
               onChange={(e) => setIsPinned(e.target.checked)}
             />
             Pin to top
+          </label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-medium">
+            Related topic
+            <select
+              value={topicId}
+              onChange={(e) => setTopicId(e.target.value)}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              <option value="">None</option>
+              {topicId && !academicOptions.topics.some((item) => item.id === topicId) && (
+                <option value={topicId}>Previously linked topic</option>
+              )}
+              {academicOptions.topics.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-xs font-medium">
+            Related lecture
+            <select
+              value={lectureId}
+              onChange={(e) => setLectureId(e.target.value)}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              <option value="">None</option>
+              {lectureId && !academicOptions.lectures.some((item) => item.id === lectureId) && (
+                <option value={lectureId}>Previously linked lecture</option>
+              )}
+              {academicOptions.lectures.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </label>
         </div>
         <div>

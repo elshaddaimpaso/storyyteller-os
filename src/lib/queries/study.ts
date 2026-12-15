@@ -9,6 +9,12 @@ import {
   type StudyGoal,
   type StudyGoalInput,
 } from "@/lib/schemas/study";
+import type { Course, Topic } from "@/lib/schemas/academic";
+
+export type StudyCourseOption = Pick<Course, "id" | "title" | "code">;
+export type StudyTopicOption = Pick<Topic, "id" | "title" | "module_id"> & {
+  course_id: string;
+};
 
 type ActionResult = { error: string | null };
 
@@ -22,6 +28,67 @@ export async function listRecentSessions(limit = 50): Promise<StudySession[]> {
     .order("start_time", { ascending: false })
     .limit(limit);
   return (data ?? []) as StudySession[];
+}
+
+export async function getStudySessionById(id: string): Promise<StudySession | null> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return null;
+  const { data, error } = await supabase
+    .from("study_sessions")
+    .select("*")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Could not load study session: ${error.message}`);
+  }
+  return data as StudySession | null;
+}
+
+export async function listStudyAcademicOptions(): Promise<{
+  courses: StudyCourseOption[];
+  topics: StudyTopicOption[];
+}> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { courses: [], topics: [] };
+
+  const [coursesRes, modulesRes, topicsRes] = await Promise.all([
+    supabase
+      .from("courses")
+      .select("id, title, code")
+      .eq("user_id", user.id)
+      .is("deleted_at", null),
+    supabase
+      .from("modules")
+      .select("id, course_id")
+      .eq("user_id", user.id)
+      .is("deleted_at", null),
+    supabase
+      .from("topics")
+      .select("id, title, module_id")
+      .eq("user_id", user.id)
+      .is("deleted_at", null),
+  ]);
+  const failedResponse = [coursesRes, modulesRes, topicsRes].find(
+    (response) => response.error
+  );
+  if (failedResponse?.error) {
+    throw new Error(`Could not load study course and topic options: ${failedResponse.error.message}`);
+  }
+
+  const courseByModuleId = new Map(
+    (modulesRes.data ?? []).map((module) => [module.id, module.course_id])
+  );
+  const topics = (topicsRes.data ?? []).flatMap((topic) => {
+    const courseId = courseByModuleId.get(topic.module_id);
+    return courseId ? [{ ...topic, course_id: courseId }] : [];
+  });
+
+  return {
+    courses: (coursesRes.data ?? []) as StudyCourseOption[],
+    topics: topics as StudyTopicOption[],
+  };
 }
 
 export async function createStudySession(input: StudySessionInput): Promise<ActionResult> {

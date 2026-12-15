@@ -33,6 +33,8 @@ export async function createNote(userId: string, input: NoteInput) {
     content: input.content,
     collection: input.collection,
     is_pinned: input.is_pinned,
+    topic_id: input.topic_id,
+    lecture_id: input.lecture_id,
     created_at: now,
     updated_at: now,
     deleted_at: null,

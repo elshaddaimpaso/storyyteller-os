@@ -5,15 +5,21 @@ export function GlassCard({
   className,
   hover = false,
   onClick,
+  ref,
+  "data-widget-id": dataWidgetId,
 }: {
   children: React.ReactNode;
   className?: string;
   hover?: boolean;
   onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+  ref?: React.Ref<HTMLDivElement>;
+  "data-widget-id"?: string;
 }) {
   return (
     <div
+      ref={ref}
       onClick={onClick}
+      data-widget-id={dataWidgetId}
       className={cn(
         "glass-surface relative overflow-hidden rounded-2xl border border-white/10 shadow-lg transition-all duration-300",
         hover && "glass-surface-hover hover:shadow-xl",

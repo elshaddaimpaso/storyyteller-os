@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import {
   BookOpenCheck,
+  CalendarDays,
   CheckCircle2,
   ListChecks,
   Sparkles,
@@ -12,14 +13,14 @@ import {
   generateNotificationsForUserWithClient,
   getNotificationsLastRun,
 } from "@/lib/queries/notifications";
-import type { Task } from "@/lib/schemas/productivity";
+import type { CalendarEvent, Task } from "@/lib/schemas/productivity";
 import type { Assessment } from "@/lib/schemas/academic";
 import type { DailyReview, Habit, HabitLog } from "@/lib/schemas/accountability";
 import type { Prayer } from "@/lib/schemas/spiritual";
 import type { Contact, FollowUp } from "@/lib/schemas/relationships";
 import type { Project, ProjectWithStats } from "@/lib/schemas/projects";
 import { StatCard } from "@/components/ui/stat-card";
-import { GlassCard } from "@/components/ui/glass-card";
+import { DashboardWidgetCard } from "@/components/ui/dashboard-widget-card";
 import { PriorityBadge } from "@/components/ui/priority-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { FocusWidget } from "@/components/ui/focus-widget";
@@ -121,6 +122,8 @@ export default async function Page() {
 
   const [
     dueTodayRes,
+    overdueTasksRes,
+    todayEventsRes,
     upcomingAssessmentsRes,
     todayReviewRes,
     habitsRes,
@@ -144,6 +147,22 @@ export default async function Page() {
       .neq("status", "done")
       .neq("status", "archived")
       .order("due_at"),
+    supabase
+      .from("tasks")
+      .select("*")
+      .is("deleted_at", null)
+      .lt("due_at", todayStartIso)
+      .neq("status", "done")
+      .neq("status", "archived")
+      .order("due_at")
+      .limit(4),
+    supabase
+      .from("calendar_events")
+      .select("*")
+      .is("deleted_at", null)
+      .gte("starts_at", todayStartIso)
+      .lt("starts_at", todayEndIso)
+      .order("starts_at"),
     supabase
       .from("assessments")
       .select("*")
@@ -219,6 +238,8 @@ export default async function Page() {
   ]);
 
   const dueToday = (dueTodayRes.data ?? []) as Task[];
+  const overdueTasks = (overdueTasksRes.data ?? []) as Task[];
+  const todayEvents = (todayEventsRes.data ?? []) as CalendarEvent[];
   const upcomingAssessments = (upcomingAssessmentsRes.data ?? []) as Assessment[];
   const todayReview = (todayReviewRes.data ?? null) as DailyReview | null;
   const habits = (habitsRes.data ?? []) as Habit[];
@@ -297,6 +318,7 @@ export default async function Page() {
             hint="In the last 30 days"
             icon={CheckCircle2}
             highlight={true}
+            widgetId="tasks-completed"
           />
         </div>
 
@@ -327,28 +349,55 @@ export default async function Page() {
 
         {/* Due Today */}
         <div className="md:col-span-1 lg:col-span-2">
-          <GlassCard className="flex h-full flex-col p-5">
+          <DashboardWidgetCard
+            widgetId="due-today"
+            className="flex h-full flex-col p-5"
+          >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-sm font-semibold tracking-tight">Due Today</h2>
+              <h2 className="text-sm font-semibold tracking-tight">Tasks</h2>
               <Link href="/tasks" className="text-xs text-muted-foreground hover:text-foreground">
                 View all →
               </Link>
             </div>
-            {dueToday.length === 0 ? (
+            {dueToday.length === 0 && overdueTasks.length === 0 ? (
               <EmptyState icon={ListChecks} title="Nothing due today" hint="Your day is open." />
             ) : (
-              <ul className="divide-y divide-white/5">
-                {dueToday.slice(0, 4).map((t) => (
-                  <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate">{t.title}</span>
-                    <PriorityBadge tone={t.priority === "urgent" ? "danger" : "info"}>
-                      {t.priority}
-                    </PriorityBadge>
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-4">
+                {overdueTasks.length > 0 && (
+                  <div>
+                    <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-accent-rose">
+                      Overdue
+                    </h3>
+                    <ul className="divide-y divide-white/5">
+                      {overdueTasks.map((task) => (
+                        <li key={task.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                          <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                          <PriorityBadge tone="danger">{task.priority}</PriorityBadge>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {dueToday.length > 0 && (
+                  <div>
+                    <h3 className="mb-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+                      Due today
+                    </h3>
+                    <ul className="divide-y divide-white/5">
+                      {dueToday.slice(0, 4).map((task) => (
+                        <li key={task.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                          <span className="min-w-0 flex-1 truncate">{task.title}</span>
+                          <PriorityBadge tone={task.priority === "urgent" ? "danger" : "info"}>
+                            {task.priority}
+                          </PriorityBadge>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
             )}
-          </GlassCard>
+          </DashboardWidgetCard>
         </div>
 
         <div className="md:col-span-1 lg:col-span-1">
@@ -356,7 +405,10 @@ export default async function Page() {
         </div>
 
         <div className="md:col-span-1 lg:col-span-1">
-           <GlassCard className="flex h-full flex-col p-5">
+           <DashboardWidgetCard
+             widgetId="assessments"
+             className="flex h-full flex-col p-5"
+           >
              <h2 className="text-sm font-semibold tracking-tight mb-4">Assessments</h2>
              {upcomingAssessments.length === 0 ? (
                <EmptyState icon={BookOpenCheck} title="No assessments" hint="Next 30 days" />
@@ -372,12 +424,15 @@ export default async function Page() {
                  ))}
                </ul>
              )}
-           </GlassCard>
+           </DashboardWidgetCard>
         </div>
 
-        {/* Overdue + Review */}
+        {/* Daily Review */}
         <div className="md:col-span-1 lg:col-span-2">
-          <GlassCard className="flex h-full flex-col p-5">
+          <DashboardWidgetCard
+            widgetId="daily-review"
+            className="flex h-full flex-col p-5"
+          >
              <h2 className="text-sm font-semibold tracking-tight mb-4 flex items-center gap-2">
                Daily Review
                {todayReview && <span className="text-accent-green">✓</span>}
@@ -395,7 +450,44 @@ export default async function Page() {
                  </Link>
                </div>
              )}
-          </GlassCard>
+          </DashboardWidgetCard>
+        </div>
+
+        <div className="md:col-span-1 lg:col-span-2">
+          <DashboardWidgetCard
+            widgetId="schedule"
+            className="flex h-full flex-col p-5"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-sm font-semibold tracking-tight">Today&apos;s schedule</h2>
+              <Link href="/calendar" className="text-xs text-muted-foreground hover:text-foreground">
+                Open calendar →
+              </Link>
+            </div>
+            {todayEvents.length === 0 ? (
+              <EmptyState
+                icon={CalendarDays}
+                title="Nothing scheduled today"
+                hint="Add an event to see it in your daily plan."
+              />
+            ) : (
+              <ul className="divide-y divide-white/5">
+                {todayEvents.map((event) => (
+                  <li key={event.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <span className="min-w-0 flex-1 truncate">{event.title}</span>
+                    <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                      {event.all_day
+                        ? "All day"
+                        : new Date(event.starts_at).toLocaleTimeString([], {
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </DashboardWidgetCard>
         </div>
 
         {/* Spiritual & Relationships */}

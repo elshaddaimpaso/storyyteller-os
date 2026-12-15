@@ -5,6 +5,7 @@ import { FolderKanban } from "lucide-react";
 import type { ProjectWithStats } from "@/lib/schemas/projects";
 import { ProgressBar } from "@/components/ui/progress-bar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { DashboardWidgetCard } from "@/components/ui/dashboard-widget-card";
 
 export function ActiveProjectsPanel({
   projects,
@@ -12,7 +13,11 @@ export function ActiveProjectsPanel({
   projects: ProjectWithStats[];
 }) {
   return (
-    <section className="flex flex-col rounded-xl border bg-card p-5 shadow-soft">
+    <DashboardWidgetCard
+      widgetId="active-projects"
+      variant="surface"
+      className="flex flex-col"
+    >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight">
@@ -72,6 +77,6 @@ export function ActiveProjectsPanel({
       >
         All projects →
       </Link>
-    </section>
+    </DashboardWidgetCard>
   );
 }

@@ -10,6 +10,8 @@ export const studySessionTypeSchema = z.enum([
 export const studySessionInputSchema = z.object({
   subject: z.string().min(1, "Subject required").max(100),
   topic: z.string().max(200).optional().nullable(),
+  course_id: z.string().uuid().nullable().default(null),
+  topic_id: z.string().uuid().nullable().default(null),
   session_type: studySessionTypeSchema.default("focus"),
   start_time: z.string().datetime(),
   end_time: z.string().datetime(),
@@ -25,6 +27,8 @@ export type StudySession = {
   user_id: string;
   subject: string;
   topic: string | null;
+  course_id: string | null;
+  topic_id: string | null;
   session_type: z.infer<typeof studySessionTypeSchema>;
   start_time: string;
   end_time: string;

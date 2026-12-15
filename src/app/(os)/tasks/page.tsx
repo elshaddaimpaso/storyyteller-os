@@ -6,9 +6,9 @@ import type { Project } from "@/lib/schemas/productivity";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ new?: string }>;
+  searchParams: Promise<{ new?: string; id?: string }>;
 }) {
-  const { new: isNew } = await searchParams;
+  const { new: isNew, id } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
@@ -16,10 +16,11 @@ export default async function Page({
   const { data: projects } = await supabase.from("projects").select("*").order("name");
 
   return (
-    <TasksClient 
-      userId={user.id} 
-      projects={(projects ?? []) as Project[]} 
+    <TasksClient
+      userId={user.id}
+      projects={(projects ?? []) as Project[]}
       isNew={isNew === "true"}
+      selectedTaskId={id}
     />
   );
 }

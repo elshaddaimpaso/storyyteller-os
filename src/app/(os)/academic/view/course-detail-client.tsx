@@ -21,6 +21,21 @@ export function CourseDetailClient() {
   const course = useLiveQuery(() => courseId ? db.courses.get(courseId) : undefined, [courseId]);
   const modules = useLiveQuery(() => courseId ? db.modules.where("course_id").equals(courseId).filter(m => m._sync_status !== "deleted").toArray() : [], [courseId]);
   const topics = useLiveQuery(() => db.topics.where("user_id").equals(course?.user_id || "").filter(t => t._sync_status !== "deleted").toArray(), [course?.user_id]);
+  const lectures = useLiveQuery(() =>
+    courseId
+      ? db.lectures.where("course_id").equals(courseId).filter((lecture) => lecture._sync_status !== "deleted").toArray()
+      : [],
+  [courseId], []);
+  const linkedNotes = useLiveQuery(() =>
+    course?.user_id
+      ? db.notes.where("user_id").equals(course.user_id).filter((note) => note._sync_status !== "deleted" && !note.deleted_at).toArray()
+      : [],
+  [course?.user_id], []);
+  const sessions = useLiveQuery(() =>
+    course?.user_id
+      ? db.study_sessions.where("user_id").equals(course.user_id).filter((session) => session._sync_status !== "deleted" && session.course_id === courseId).toArray()
+      : [],
+  [course?.user_id, courseId], []);
 
   if (!courseId) return <div className="p-10 text-center">No course ID provided.</div>;
   if (!course) return <div className="p-10 text-center">Loading course...</div>;
@@ -65,6 +80,22 @@ export function CourseDetailClient() {
                           <div className="min-w-0 flex-1">
                             <div className="text-sm">{t.title}</div>
                             <div className="mt-0.5 text-muted-foreground">{t.status.replace("_", " ")}</div>
+                            {linkedNotes?.some((note) => note.topic_id === t.id) && (
+                              <ul className="mt-2 space-y-1">
+                                {linkedNotes
+                                  .filter((note) => note.topic_id === t.id)
+                                  .map((note) => (
+                                    <li key={note.id}>
+                                      <Link
+                                        href={`/knowledge/view?id=${encodeURIComponent(note.id)}`}
+                                        className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                                      >
+                                        Note: {note.title}
+                                      </Link>
+                                    </li>
+                                  ))}
+                              </ul>
+                            )}
                           </div>
                         </li>
                       ))}
@@ -73,6 +104,77 @@ export function CourseDetailClient() {
                 </li>
               );
             })}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold">Lectures and notes</h2>
+        {lectures?.length === 0 ? (
+          <p className="rounded-md border bg-muted/40 p-4 text-xs text-muted-foreground">
+            No lectures yet.
+          </p>
+        ) : (
+          <ul className="divide-y rounded-lg border bg-card">
+            {lectures?.map((lecture) => {
+              const lectureNotes = linkedNotes?.filter(
+                (note) => note.lecture_id === lecture.id
+              ) ?? [];
+              return (
+                <li key={lecture.id} className="space-y-2 p-3">
+                  <div className="text-sm font-medium">{lecture.title}</div>
+                  {lectureNotes.length > 0 ? (
+                    <ul className="space-y-1">
+                      {lectureNotes.map((note) => (
+                        <li key={note.id}>
+                          <Link
+                            href={`/knowledge/view?id=${encodeURIComponent(note.id)}`}
+                            className="text-xs text-muted-foreground hover:text-foreground hover:underline"
+                          >
+                            Note: {note.title}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No linked notes.</p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold">Study sessions</h2>
+        {sessions?.length === 0 ? (
+          <p className="rounded-md border bg-muted/40 p-4 text-xs text-muted-foreground">
+            No study sessions linked to this course yet.
+          </p>
+        ) : (
+          <ul className="divide-y rounded-lg border bg-card">
+            {sessions
+              ?.slice()
+              .sort((a, b) => b.start_time.localeCompare(a.start_time))
+              .slice(0, 5)
+              .map((session) => (
+                <li key={session.id} className="flex items-center justify-between gap-3 p-3 text-sm">
+                  <div>
+                    <div className="font-medium">
+                      {session.topic_id
+                        ? topics?.find((topic) => topic.id === session.topic_id)?.title ?? session.topic
+                        : session.topic || session.subject}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(session.start_time).toLocaleDateString()}
+                    </div>
+                  </div>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {session.duration_minutes} min
+                  </span>
+                </li>
+              ))}
           </ul>
         )}
       </section>
