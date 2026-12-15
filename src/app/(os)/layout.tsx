@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/desktop/sidebar";
 import { ContextPanel } from "@/components/desktop/context-panel";
 import { Dock } from "@/components/desktop/dock";
 import { AppLauncher } from "@/components/desktop/app-launcher";
+import { FirebaseNotificationActions } from "@/components/notifications/firebase-notification-actions";
 
 export default async function OSLayout({
   children,
@@ -68,6 +69,7 @@ export default async function OSLayout({
       {/* Floating Dock */}
       <Dock />
       <AppLauncher />
+      <FirebaseNotificationActions />
     </div>
   );
 }

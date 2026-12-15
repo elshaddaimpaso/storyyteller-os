@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { Capacitor } from "@capacitor/core";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   listNotifications,
@@ -13,6 +14,11 @@ import {
 import type { Notification } from "@/lib/schemas/notifications";
 import { Button } from "@/components/ui/button";
 import { PushNotificationsControl } from "./push-notifications-control";
+import { FirebasePushControl } from "./firebase-push-control";
+
+const subscribeToPlatform = () => () => {};
+const getPlatformSnapshot = () => Capacitor.getPlatform();
+const getServerPlatformSnapshot = () => "checking";
 
 export function NotificationsClient({
   initialNotifications,
@@ -23,6 +29,11 @@ export function NotificationsClient({
 }) {
   const qc = useQueryClient();
   const [filter, setFilter] = useState<"all" | "unread">("unread");
+  const pushPlatform = useSyncExternalStore(
+    subscribeToPlatform,
+    getPlatformSnapshot,
+    getServerPlatformSnapshot
+  );
 
   const { data: notifications = initialNotifications } = useQuery({
     queryKey: ["notifications"],
@@ -91,7 +102,15 @@ export function NotificationsClient({
         </div>
       </div>
 
-      <PushNotificationsControl />
+      {pushPlatform === "android" ? (
+        <FirebasePushControl />
+      ) : pushPlatform === "web" ? (
+        <PushNotificationsControl />
+      ) : pushPlatform === "unsupported-native" ? (
+        <p className="text-xs text-muted-foreground">
+          Push notifications are not configured for this native platform.
+        </p>
+      ) : null}
       {refreshMut.data?.error && (
         <p role="alert" className="text-sm text-destructive">
           {refreshMut.data.error}

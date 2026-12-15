@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
 export async function signIn(formData: FormData) {
@@ -42,6 +43,27 @@ export async function signUp(formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient();
+  const cookieStore = await cookies();
+  const installationId = cookieStore.get("story-os-fcm-installation")?.value;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user && installationId) {
+    const { error } = await supabase
+      .from("fcm_installations")
+      .delete()
+      .eq("user_id", user.id)
+      .eq("installation_id", installationId);
+    if (error) {
+      redirect(
+        "/settings?error=" +
+          encodeURIComponent("Could not remove this device's push registration.")
+      );
+    }
+  }
+
+  cookieStore.delete("story-os-fcm-installation");
   await supabase.auth.signOut();
   redirect("/sign-in");
 }

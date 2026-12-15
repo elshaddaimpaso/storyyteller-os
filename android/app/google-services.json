@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "358556914480",
+    "project_id": "story-os-396c2",
+    "storage_bucket": "story-os-396c2.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:358556914480:android:807b284e1afc3a9e686ef5",
+        "android_client_info": {
+          "package_name": "app.vercel.storyyos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAYnP4WviNfDJ5T9fwn38pG7ni8n2sH_BI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

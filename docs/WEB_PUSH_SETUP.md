@@ -1,7 +1,8 @@
 # Web Push setup
 
 This enables push notifications for the mobile website/PWA. Native Capacitor
-Android push is not included; that requires a Firebase project and FCM setup.
+Android push uses Firebase Cloud Messaging; see
+[`FCM_SETUP.md`](./FCM_SETUP.md) for that separate setup.
 
 ## Configure Supabase
 

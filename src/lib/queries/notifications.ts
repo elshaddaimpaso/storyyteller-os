@@ -5,6 +5,10 @@ import {
   isWebPushConfigured,
   sendWebPushNotifications,
 } from "@/lib/notifications/web-push";
+import {
+  isFcmConfigured,
+  sendFcmNotifications,
+} from "@/lib/notifications/fcm";
 import type { Notification } from "@/lib/schemas/notifications";
 
 type ActionResult = { error: string | null };
@@ -352,6 +356,38 @@ export async function generateNotificationsForUserWithClient(
       const { error: processedError } = await supabase
         .from("notifications")
         .update({ push_processed_at: now.toISOString() })
+        .eq("user_id", userId)
+        .in("id", pendingPush.map((notification) => notification.id));
+      if (processedError) return { error: processedError.message };
+    }
+  }
+
+  if (isFcmConfigured()) {
+    const recentCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data: pendingPush, error: pendingPushError } = await supabase
+      .from("notifications")
+      .select("id, title, body, link_path")
+      .eq("user_id", userId)
+      .is("fcm_push_processed_at", null)
+      .is("dismissed_at", null)
+      .gte("created_at", recentCutoff)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (pendingPushError) return { error: pendingPushError.message };
+
+    if (pendingPush?.length) {
+      try {
+        await sendFcmNotifications(supabase, userId, pendingPush);
+      } catch (error) {
+        const message =
+          error instanceof Error ? error.message : "Firebase push delivery failed.";
+        console.error("Firebase push delivery failed:", message);
+        return { error: message };
+      }
+
+      const { error: processedError } = await supabase
+        .from("notifications")
+        .update({ fcm_push_processed_at: now.toISOString() })
         .eq("user_id", userId)
         .in("id", pendingPush.map((notification) => notification.id));
       if (processedError) return { error: processedError.message };

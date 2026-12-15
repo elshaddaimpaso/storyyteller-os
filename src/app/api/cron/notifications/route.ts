@@ -1,5 +1,6 @@
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { generateNotificationsForUserWithClient } from "@/lib/queries/notifications";
+import { isFcmConfigured } from "@/lib/notifications/fcm";
 import { isWebPushConfigured } from "@/lib/notifications/web-push";
 
 export const runtime = "nodejs";
@@ -18,9 +19,9 @@ export async function GET(request: Request) {
   if (request.headers.get("authorization") !== `Bearer ${cronSecret}`) {
     return Response.json({ error: "Unauthorized." }, { status: 401 });
   }
-  if (!isWebPushConfigured()) {
+  if (!isWebPushConfigured() && !isFcmConfigured()) {
     return Response.json(
-      { error: "Web Push VAPID settings are missing." },
+      { error: "No push notification delivery method is configured." },
       { status: 503 }
     );
   }
