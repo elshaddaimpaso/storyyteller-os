@@ -20,6 +20,6 @@ export async function exportLocalDatabase() {
     URL.revokeObjectURL(url);
   } catch (error) {
     console.error("Failed to export database:", error);
-    alert("Failed to export data. Please try again.");
+    throw error;
   }
 }

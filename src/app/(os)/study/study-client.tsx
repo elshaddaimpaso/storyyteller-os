@@ -9,9 +9,11 @@ import { StudyGoalsPanel } from "./study-goals-panel";
 import { SessionHistory } from "./session-history";
 
 export function StudyClient({
+  userId,
   initialSessions,
   initialGoals,
 }: {
+  userId: string;
   initialSessions: StudySession[];
   initialGoals: StudyGoal[];
 }) {
@@ -41,7 +43,7 @@ export function StudyClient({
       <div className="grid gap-4 md:grid-cols-3">
         {/* Main Timer Area */}
         <div className="md:col-span-2 space-y-4">
-          <StudyTimer />
+          <StudyTimer userId={userId} />
           <SessionHistory sessions={sessions} />
         </div>
 

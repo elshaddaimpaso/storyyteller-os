@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { escapeSearchWildcards } from "@/lib/search-utils";
 
 export type SearchResult = {
   id: string;
@@ -10,6 +11,7 @@ export type SearchResult = {
   href: string;
 };
 
+
 export async function globalSearch(query: string): Promise<SearchResult[]> {
   if (!query || query.trim().length < 2) return [];
   
@@ -17,7 +19,8 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return [];
 
-  const searchTerm = `%${query.trim()}%`;
+  const escaped = escapeSearchWildcards(query);
+  const searchTerm = `%${escaped}%`;
 
   const [tasksRes, notesRes, projectsRes] = await Promise.all([
     supabase
@@ -28,9 +31,9 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       .limit(5),
     supabase
       .from("notes")
-      .select("id, title, collection")
+      .select("id, title, content, collection")
       .is("deleted_at", null)
-      .ilike("title", searchTerm)
+      .or(`title.ilike.${searchTerm},content.ilike.${searchTerm}`)
       .limit(5),
     supabase
       .from("projects")
@@ -48,7 +51,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       type: "task",
       title: t.title,
       subtitle: `Task · ${t.status}`,
-      href: "/tasks", // We could deep link to a specific task in the future
+      href: `/tasks?id=${encodeURIComponent(t.id)}`,
     });
   }
 
@@ -58,7 +61,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       type: "note",
       title: n.title,
       subtitle: `Note · ${n.collection}`,
-      href: `/knowledge/${n.id}`,
+      href: `/knowledge/view?id=${encodeURIComponent(n.id)}`,
     });
   }
 
@@ -68,7 +71,7 @@ export async function globalSearch(query: string): Promise<SearchResult[]> {
       type: "project",
       title: p.name,
       subtitle: `Project · ${p.status}`,
-      href: `/projects/${p.id}`,
+      href: `/projects/view?id=${encodeURIComponent(p.id)}`,
     });
   }
 

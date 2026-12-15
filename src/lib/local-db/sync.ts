@@ -1,6 +1,12 @@
 import { createClient } from "@/lib/supabase/client";
 import { db } from "./db";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  getSyncRecordKey,
+  getSyncRecordTimestamp,
+  getSyncTableConfig,
+  toServerSyncPayload,
+} from "./sync-schema";
 
 let isSyncing = false;
 
@@ -19,10 +25,20 @@ export async function syncNow(userId: string) {
       "scripture_bookmarks", "prayers", "spiritual_reflections",
       "contacts", "follow_ups", "meetings",
       "projects", "project_milestones",
-      "courses", "modules", "topics", "lectures", "assessments"
+      "courses", "modules", "topics", "lectures", "assessments",
+      "study_sessions", "study_goals", "calendar_events", "tags", "sources",
+      "note_tags", "notifications"
     ];
 
-    await Promise.all(tablesToSync.map(t => pullTable(supabase, t, userId)));
+    await Promise.all(
+      tablesToSync.map(async (table) => {
+        try {
+          await pullTable(supabase, table, userId);
+        } catch (error) {
+          console.error(`Incremental sync failed for ${table}:`, error);
+        }
+      })
+    );
   } catch (err) {
     console.error("Background sync failed:", err);
   } finally {
@@ -31,22 +47,42 @@ export async function syncNow(userId: string) {
 }
 
 async function processQueue(supabase: SupabaseClient) {
-  const ops = await db.sync_queue.orderBy("timestamp").toArray();
+  const queued = await db.sync_queue.orderBy("timestamp").toArray();
+  const ops = queued.filter((op) => op.status !== "failed");
   if (ops.length === 0) return;
 
   for (const op of ops) {
+    if (op.status === "failed") continue;
+    if (op.next_attempt_at && op.next_attempt_at > Date.now()) continue;
     try {
-      const serverPayload = { ...op.payload };
-      delete (serverPayload as Record<string, unknown>)._sync_status;
-      
-      // Cast to string to fix "Argument of type 'unknown'"
-      const payloadId = op.payload.id as string;
+      const payloadRecord = op.payload as Record<string, unknown>;
+      const serverPayload = toServerSyncPayload(op.table, payloadRecord);
+      const payloadKey = getSyncRecordKey(op.table, payloadRecord);
+      const payloadId = typeof payloadKey === "string" ? payloadKey : null;
 
       if (op.type === "CREATE" || op.type === "UPDATE") {
         const { error } = await supabase.from(op.table).upsert(serverPayload);
         if (error) throw error;
-        await db.table(op.table).update(payloadId, { _sync_status: "synced" });
+        const current = await db.table(op.table).get(payloadKey);
+        const uploadedVersion =
+          op.uploaded_version ??
+          (typeof payloadRecord.updated_at === "string"
+            ? payloadRecord.updated_at
+            : typeof payloadRecord.created_at === "string"
+              ? payloadRecord.created_at
+              : null);
+        if (
+          current &&
+          (
+            !uploadedVersion ||
+            (current.updated_at ?? current.created_at) === uploadedVersion ||
+            current._sync_status === "synced"
+          )
+        ) {
+          await db.table(op.table).update(payloadKey, { _sync_status: "synced" });
+        }
       } else if (op.type === "DELETE") {
+        if (!payloadId) throw new Error(`Delete is not supported for composite-key table ${op.table}.`);
         if (op.table === "projects") {
           const { error } = await supabase.rpc("soft_delete_project", {
             p_project_id: payloadId,
@@ -58,42 +94,132 @@ async function processQueue(supabase: SupabaseClient) {
           });
           if (error) throw error;
         } else {
-          const { error } = await supabase
-              .from(op.table)
-              .update({ deleted_at: new Date().toISOString() })
-              .eq("id", payloadId);
+          const deleteQuery = supabase
+            .from(op.table)
+            .update({ deleted_at: new Date().toISOString() })
+            .eq("id", payloadId);
+          const { error } = await deleteQuery;
           if (error) throw error;
         }
-        await db.table(op.table).delete(payloadId);
+        await db.table(op.table).delete(payloadKey);
       }
       
       if (op.id) await db.sync_queue.delete(op.id);
     } catch (err) {
       console.error(`Sync failed for op ${op.table}`, op, err);
-      break; 
+      const message = err instanceof Error ? err.message : String(err);
+      const statusCode =
+        typeof err === "object" && err !== null && "status" in err
+          ? Number((err as { status?: number }).status)
+          : 0;
+      const permanent =
+        statusCode >= 400 && statusCode < 500 && statusCode !== 408 && statusCode !== 409;
+      const attempts = (op.attempts ?? 0) + 1;
+      if (permanent) {
+        await db.sync_queue.update(op.id!, {
+          status: "failed",
+          attempts,
+          last_error: message,
+          next_attempt_at: null,
+        });
+      } else {
+        const delays = [1_000, 5_000, 15_000];
+        await db.sync_queue.update(op.id!, {
+          status: attempts >= 5 ? "failed" : "retry",
+          attempts,
+          last_error: message,
+          next_attempt_at:
+            attempts >= 5 ? null : Date.now() + (delays[Math.min(attempts - 1, 2)] ?? 15_000),
+        });
+      }
     }
   }
 }
 
 async function pullTable(supabase: SupabaseClient, tableName: string, userId: string) {
-  let query = supabase.from(tableName).select("*").eq("user_id", userId);
-  if (tableName !== "habit_logs" && tableName !== "note_tags") {
-    query = query.is("deleted_at", null);
-  }
-  
-  const { data, error } = await query;
-  if (error || !data) return;
+  const config = getSyncTableConfig(tableName);
+  const metadata = await db.sync_metadata.get(tableName);
+  const lastPulledAt = metadata?.last_pulled_at;
+  const pageSize = 200;
+  let from = 0;
+  let latestSuccessfulCursor = lastPulledAt ?? new Date(0).toISOString();
+  let sawRows = false;
 
-  const local = await db.table(tableName).where("user_id").equals(userId).toArray();
-  // Fix typing for localMap
-  const localMap = new Map<string, { id: string; _sync_status?: string }>(
-    local.map((t: { id: string; _sync_status?: string }) => [t.id, t])
-  );
-
-  for (const row of data) {
-    const existing = localMap.get(row.id);
-    if (!existing || existing._sync_status === "synced") {
-      await db.table(tableName).put({ ...row, _sync_status: "synced" });
+  while (true) {
+    let query = supabase
+      .from(tableName)
+      .select("*")
+      .eq("user_id", userId)
+      .order(config.cursorColumn, { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (lastPulledAt) {
+      const overlapStart = new Date(Date.parse(lastPulledAt) - 1_000).toISOString();
+      query = config.hasDeletedAt
+        ? query.or(`${config.cursorColumn}.gte.${overlapStart},deleted_at.gte.${overlapStart}`)
+        : query.gte(config.cursorColumn, overlapStart);
     }
+
+    const { data, error } = await query;
+    if (error) throw error;
+    if (!data?.length) break;
+    sawRows = true;
+
+    const records = [];
+    for (const row of data) {
+      const rowRecord = row as Record<string, unknown>;
+      const recordKey = getSyncRecordKey(tableName, rowRecord);
+      const existing = await db.table(tableName).get(recordKey);
+      if (config.hasDeletedAt && rowRecord.deleted_at) {
+        await db.table(tableName).delete(recordKey);
+        continue;
+      }
+      if (existing?._sync_status === "pending" || existing?._sync_status === "deleted") {
+        const localVersion = existing.updated_at ?? existing.created_at;
+        const remoteVersion = getSyncRecordTimestamp(tableName, rowRecord);
+        if (localVersion && remoteVersion && Date.parse(remoteVersion) > Date.parse(localVersion)) {
+          await db.conflict_copies.add({
+            id: crypto.randomUUID(),
+            source_table: tableName,
+            source_id: typeof recordKey === "string" ? recordKey : recordKey.join(":"),
+            record: existing,
+            created_at: new Date().toISOString(),
+          });
+        }
+        continue;
+      }
+      records.push({ ...row, _sync_status: "synced" });
+      const rowTimestamp = getSyncRecordTimestamp(tableName, rowRecord);
+      if (rowTimestamp && rowTimestamp > latestSuccessfulCursor) {
+        latestSuccessfulCursor = rowTimestamp;
+      }
+    }
+    if (records.length) await db.table(tableName).bulkPut(records);
+    if (data.length < pageSize) break;
+    from += pageSize;
   }
+
+  if (sawRows) {
+    await db.sync_metadata.put({ table: tableName, last_pulled_at: latestSuccessfulCursor });
+  }
+}
+
+export async function listFailedSyncOperations() {
+  return db.sync_queue
+    .orderBy("timestamp")
+    .filter((operation) => operation.status === "failed")
+    .toArray();
+}
+
+export async function retryFailedSyncOperation(id: number, userId: string) {
+  await db.sync_queue.update(id, {
+    status: "pending",
+    attempts: 0,
+    last_error: null,
+    next_attempt_at: null,
+  });
+  await syncNow(userId);
+}
+
+export async function discardFailedSyncOperation(id: number) {
+  await db.sync_queue.delete(id);
 }

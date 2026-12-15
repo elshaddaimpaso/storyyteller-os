@@ -66,6 +66,21 @@ export async function updateDisplayName(formData: FormData) {
   redirect("/settings?message=" + encodeURIComponent("Profile updated."));
 }
 
+export async function updateTimezone(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/sign-in");
+  const timezone = String(formData.get("timezone") ?? "Africa/Blantyre").trim();
+  const reminder_time = String(formData.get("reminder_time") ?? "08:00").trim();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ timezone, reminder_time })
+    .eq("id", user.id);
+  if (error) redirect("/settings?error=" + encodeURIComponent(error.message));
+  revalidatePath("/settings");
+  redirect("/settings?message=" + encodeURIComponent("Timezone preferences updated."));
+}
+
 export async function saveAvatar(formData: FormData) {
   const supabase = await createClient();
   const {

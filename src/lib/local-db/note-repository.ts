@@ -46,6 +46,9 @@ export async function createNote(userId: string, input: NoteInput) {
       table: "notes",
       payload: note,
       timestamp: Date.now(),
+      status: "pending",
+      attempts: 0,
+      uploaded_version: now,
     });
   });
 
@@ -73,6 +76,9 @@ export async function updateNote(userId: string, id: string, input: NoteInput) {
       table: "notes",
       payload: updatedNote,
       timestamp: Date.now(),
+      status: "pending",
+      attempts: 0,
+      uploaded_version: now,
     });
   });
 

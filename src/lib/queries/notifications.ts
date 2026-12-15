@@ -13,14 +13,31 @@ type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
-function todayLocalDate(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+function zonedDateParts(date: Date, timezone: string) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? "0";
+  return {
+    year: Number(value("year")),
+    month: Number(value("month")),
+    day: Number(value("day")),
+  };
 }
-function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+function zonedDateString(date: Date, timezone: string) {
+  const { year, month, day } = zonedDateParts(date, timezone);
+  return `${year}-${pad(month)}-${pad(day)}`;
 }
-function addDays(d: Date, n: number) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+function zonedMidnightUtc(date: Date, timezone: string) {
+  const { year, month, day } = zonedDateParts(date, timezone);
+  return new Date(Date.UTC(year, month - 1, day)).toISOString();
 }
 
 // ---- Read ---------------------------------------------------
@@ -122,10 +139,20 @@ export async function generateNotificationsForUserWithClient(
   userId: string
 ): Promise<ActionResult> {
   const now = new Date();
-  const today = todayLocalDate(now);
-  const todayStart = startOfDay(now).toISOString();
-  const todayEnd = addDays(startOfDay(now), 1).toISOString();
-  const weekEnd = addDays(startOfDay(now), 7).toISOString();
+  const profile = await supabase
+    .from("profiles")
+    .select("timezone")
+    .eq("id", userId)
+    .maybeSingle();
+  const timezone =
+    typeof profile.data?.timezone === "string"
+      ? profile.data.timezone
+      : "Africa/Blantyre";
+  const today = zonedDateString(now, timezone);
+  const todayStart = zonedMidnightUtc(now, timezone);
+  const todayParts = zonedDateParts(now, timezone);
+  const todayEnd = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day + 1)).toISOString();
+  const weekEnd = new Date(Date.UTC(todayParts.year, todayParts.month - 1, todayParts.day + 8)).toISOString();
 
   const [
     tasksDueTodayRes,
@@ -300,7 +327,7 @@ export async function generateNotificationsForUserWithClient(
   }
 
   if (isWebPushConfigured()) {
-    const recentCutoff = addDays(startOfDay(now), -7).toISOString();
+    const recentCutoff = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data: pendingPush, error: pendingPushError } = await supabase
       .from("notifications")
       .select("id, title, body, link_path")

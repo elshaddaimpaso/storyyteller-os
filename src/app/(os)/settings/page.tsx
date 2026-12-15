@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { signOut, updateDisplayName } from "@/app/(auth)/actions";
+import { signOut, updateDisplayName, updateTimezone } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
@@ -112,11 +112,38 @@ export default async function Page({
         </GlassCard>
 
         <GlassCard className="p-5">
+          <h2 className="text-sm font-semibold mb-4">Time and reminders</h2>
+          <form action={updateTimezone} className="grid gap-3 sm:grid-cols-2">
+            <label className="text-xs text-muted-foreground">
+              Timezone
+              <input
+                name="timezone"
+                defaultValue={profile?.timezone ?? "Africa/Blantyre"}
+                placeholder="Africa/Blantyre"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-foreground"
+              />
+            </label>
+            <label className="text-xs text-muted-foreground">
+              Daily reminder time
+              <input
+                name="reminder_time"
+                type="time"
+                defaultValue={profile?.reminder_time ?? "08:00"}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm text-foreground"
+              />
+            </label>
+            <div className="sm:col-span-2 flex justify-end">
+              <Button type="submit" variant="outline" className="border-white/10">Save preferences</Button>
+            </div>
+          </form>
+        </GlassCard>
+
+        <GlassCard className="p-5">
         <h2 className="text-sm font-semibold mb-2">Data</h2>
         <p className="text-xs text-muted-foreground mb-4">
           Download a complete JSON backup of every record in your account.
         </p>
-        <ExportButton />
+        <ExportButton userId={user.id} />
       </GlassCard>
 
         <GlassCard className="p-5">

@@ -5,7 +5,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Play, Pause, RotateCcw, Save, Settings2 } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
 import { Button } from "@/components/ui/button";
-import { createStudySession } from "@/lib/queries/study";
+import { db, type LocalStudySession } from "@/lib/local-db/db";
+import { syncNow } from "@/lib/local-db/sync";
 
 const DEFAULT_DURATIONS = {
   focus: 25,
@@ -73,7 +74,7 @@ function parseSavedDurations(saved: string | null): {
   }
 }
 
-export function StudyTimer() {
+export function StudyTimer({ userId }: { userId: string }) {
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>("focus");
   const savedSettings = useSyncExternalStore(
@@ -90,6 +91,7 @@ export function StudyTimer() {
   });
   const [showSettings, setShowSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [timeLeftOverride, setTimeLeftOverride] = useState<number | null>(null);
   const timeLeft = timeLeftOverride ?? durations[mode] * 60;
   const [isRunning, setIsRunning] = useState(false);
@@ -130,9 +132,45 @@ export function StudyTimer() {
   }, [isRunning, timeLeft]);
 
   const saveMut = useMutation({
-    mutationFn: createStudySession,
-    onSuccess: (res) => {
-      if (res.error) return alert(res.error);
+    mutationFn: async (input: {
+      subject: string;
+      topic: string | null;
+      session_type: Mode;
+      start_time: string;
+      end_time: string;
+      duration_minutes: number;
+      status: string;
+      notes: string | null;
+    }) => {
+      const now = new Date().toISOString();
+      const id =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `session-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const session: LocalStudySession = {
+        id,
+        user_id: userId,
+        ...input,
+        created_at: now,
+        _sync_status: "pending",
+      };
+      await db.transaction("rw", db.study_sessions, db.sync_queue, async () => {
+        await db.study_sessions.put(session);
+        await db.sync_queue.add({
+          type: "CREATE",
+          table: "study_sessions",
+          payload: session,
+          timestamp: Date.now(),
+          status: "pending",
+          attempts: 0,
+          uploaded_version: now,
+        });
+      });
+      syncNow(userId).catch((error) =>
+        console.error("Could not synchronize study session:", error)
+      );
+    },
+    onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study-sessions"] });
       // Reset
       setIsRunning(false);
@@ -140,7 +178,7 @@ export function StudyTimer() {
       setSubject("");
       setTopic("");
       setStartTime(null);
-      alert("Session saved to history!");
+      setSaveMessage("Session saved locally. Synchronization will retry in the background.");
     },
   });
 
@@ -206,7 +244,7 @@ export function StudyTimer() {
     const duration = Math.round((end.getTime() - startTime.getTime()) / 60000);
     
     if (duration < 1) {
-      alert("Session must be at least 1 minute long to save.");
+      setSaveMessage("Session must be at least 1 minute long to save.");
       return;
     }
 
@@ -300,6 +338,12 @@ export function StudyTimer() {
             <Button type="submit">Save times</Button>
           </div>
         </form>
+      )}
+
+      {saveMessage && (
+        <p role="status" className="mb-4 w-full rounded-md border border-white/10 bg-black/20 px-3 py-2 text-xs text-muted-foreground">
+          {saveMessage}
+        </p>
       )}
 
       {/* Circular Timer */}

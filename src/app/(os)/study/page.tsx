@@ -13,5 +13,5 @@ export default async function Page() {
     listStudyGoals(),
   ]);
 
-  return <StudyClient initialSessions={sessions} initialGoals={goals} />;
+  return <StudyClient userId={user.id} initialSessions={sessions} initialGoals={goals} />;
 }

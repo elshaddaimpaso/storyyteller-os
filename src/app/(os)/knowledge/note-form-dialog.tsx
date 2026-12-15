@@ -56,7 +56,7 @@ export function NoteFormDialog({
       } else {
         const newNote = await createNote(userId, input);
         onClose();
-        router.push(`/knowledge/${newNote.id}`);
+        router.push(`/knowledge/view?id=${encodeURIComponent(newNote.id)}`);
       }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save note");
