@@ -63,6 +63,21 @@ export type LocalTag = WithSync<Tag>;
 export type LocalSource = WithSync<Source>;
 export type LocalNoteTag = NoteTag & { _sync_status: "synced" | "pending" | "deleted" };
 export type LocalNotification = WithSync<Notification>;
+export type Flashcard = {
+  id: string;
+  user_id: string;
+  note_id: string | null;
+  front: string;
+  back: string;
+  interval_days: number;
+  ease_factor: number;
+  repetitions: number;
+  due_at: string;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type LocalFlashcard = WithSync<Flashcard>;
 
 export type SyncOperation = {
   id?: number;
@@ -81,7 +96,7 @@ export type SyncOperation = {
     | "projects" | "project_milestones"
     | "courses" | "modules" | "topics" | "lectures" | "assessments"
     | "study_sessions" | "study_goals" | "calendar_events" | "tags" | "sources"
-    | "note_tags" | "notifications";
+    | "note_tags" | "notifications" | "flashcards";
   payload: Record<string, unknown> | { id: string }; 
   timestamp: number;
 };
@@ -117,6 +132,7 @@ export class StoryOSDatabase extends Dexie {
   sources!: Table<LocalSource, string>;
   note_tags!: Table<LocalNoteTag, [string, string]>;
   notifications!: Table<LocalNotification, string>;
+  flashcards!: Table<LocalFlashcard, string>;
   sync_queue!: Table<SyncOperation, number>;
   sync_metadata!: Table<{ table: string; last_pulled_at: string }, string>;
   conflict_copies!: Table<{ id: string; source_table: string; source_id: string; record: Record<string, unknown>; created_at: string }, string>;
@@ -162,6 +178,10 @@ export class StoryOSDatabase extends Dexie {
     this.version(7).stores({
       sync_metadata: "table",
       conflict_copies: "id, source_table, source_id, created_at",
+      sync_queue: "++id, type, table, timestamp, status, next_attempt_at",
+    });
+    this.version(8).stores({
+      flashcards: "id, user_id, note_id, due_at, _sync_status",
       sync_queue: "++id, type, table, timestamp, status, next_attempt_at",
     });
   }

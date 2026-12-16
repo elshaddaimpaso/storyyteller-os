@@ -16,7 +16,7 @@ export function ActiveProjectsPanel({
     <DashboardWidgetCard
       widgetId="active-projects"
       variant="surface"
-      className="flex flex-col"
+      className="flex flex-col p-3 md:p-5"
     >
       <div className="mb-4 flex items-start justify-between gap-3">
         <div>

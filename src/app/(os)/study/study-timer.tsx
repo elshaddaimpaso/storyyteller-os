@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useSyncExternalStore } from "react";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Play, Pause, RotateCcw, Save, Settings2 } from "lucide-react";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -11,70 +11,34 @@ import type {
   StudyCourseOption,
   StudyTopicOption,
 } from "@/lib/queries/study";
+import {
+  DEFAULT_STUDY_TIMER_DURATIONS,
+  MAX_STUDY_TIMER_DURATION_MINUTES,
+  STUDY_TIMER_SETTINGS_EVENT,
+  STUDY_TIMER_SETTINGS_KEY,
+  STUDY_TIMER_SETTINGS_UNAVAILABLE,
+  isValidStudyTimerDurations,
+  parseStudyTimerDurations,
+  type StudyTimerMode,
+} from "@/lib/study-timer-settings";
+import { useStudyTimer } from "@/stores/study-timer";
 
-const DEFAULT_DURATIONS = {
-  focus: 25,
-  short_break: 5,
-  long_break: 15,
-};
-
-type Mode = keyof typeof DEFAULT_DURATIONS;
-type Durations = Record<Mode, number>;
-
-const TIMER_SETTINGS_KEY = "story-os-study-timer-durations";
-const TIMER_SETTINGS_EVENT = "story-os:study-timer-settings-changed";
-const TIMER_SETTINGS_UNAVAILABLE = "__timer-settings-storage-unavailable__";
-const MAX_DURATION_MINUTES = 1440;
-const MODE_LABELS: Record<Mode, string> = {
+const MODE_LABELS: Record<StudyTimerMode, string> = {
   focus: "Study",
   short_break: "Break",
   long_break: "Long break",
 };
 
-function isValidDurations(value: unknown): value is Durations {
-  if (typeof value !== "object" || value === null) return false;
-
-  return (
-    "focus" in value &&
-    "short_break" in value &&
-    "long_break" in value &&
-    [value.focus, value.short_break, value.long_break].every(
-      (minutes) =>
-        typeof minutes === "number" &&
-        Number.isInteger(minutes) &&
-        minutes >= 1 &&
-        minutes <= MAX_DURATION_MINUTES
-    )
-  );
-}
-
 function subscribeToTimerSettings(onChange: () => void) {
-  window.addEventListener(TIMER_SETTINGS_EVENT, onChange);
-  return () => window.removeEventListener(TIMER_SETTINGS_EVENT, onChange);
+  window.addEventListener(STUDY_TIMER_SETTINGS_EVENT, onChange);
+  return () => window.removeEventListener(STUDY_TIMER_SETTINGS_EVENT, onChange);
 }
 
 function getTimerSettingsSnapshot() {
   try {
-    return window.localStorage.getItem(TIMER_SETTINGS_KEY);
+    return window.localStorage.getItem(STUDY_TIMER_SETTINGS_KEY);
   } catch {
-    return TIMER_SETTINGS_UNAVAILABLE;
-  }
-}
-
-function parseSavedDurations(saved: string | null): {
-  durations: Durations | null;
-  error: string | null;
-} {
-  if (!saved) return { durations: null, error: null };
-  if (saved === TIMER_SETTINGS_UNAVAILABLE) {
-    return { durations: null, error: "Timer settings storage is unavailable. Default times are being used." };
-  }
-  try {
-    const parsed: unknown = JSON.parse(saved);
-    if (isValidDurations(parsed)) return { durations: parsed, error: null };
-    return { durations: null, error: "Saved timer durations are invalid. Default times are being used." };
-  } catch {
-    return { durations: null, error: "Saved timer durations could not be read. Default times are being used." };
+    return STUDY_TIMER_SETTINGS_UNAVAILABLE;
   }
 }
 
@@ -88,65 +52,50 @@ export function StudyTimer({
   topics: StudyTopicOption[];
 }) {
   const qc = useQueryClient();
-  const [mode, setMode] = useState<Mode>("focus");
+  const mode = useStudyTimer((state) => state.mode);
+  const durations = useStudyTimer((state) => state.durations);
+  const timeLeft = useStudyTimer((state) => state.remainingSeconds);
+  const isRunning = useStudyTimer((state) => state.isRunning);
+  const startedAt = useStudyTimer((state) => state.startedAt);
+  const setTimerMode = useStudyTimer((state) => state.setMode);
+  const setTimerDurations = useStudyTimer((state) => state.setDurations);
+  const startTimer = useStudyTimer((state) => state.start);
+  const pauseTimer = useStudyTimer((state) => state.pause);
+  const tickTimer = useStudyTimer((state) => state.tick);
+  const resetTimer = useStudyTimer((state) => state.reset);
   const savedSettings = useSyncExternalStore(
     subscribeToTimerSettings,
     getTimerSettingsSnapshot,
     () => null
   );
-  const parsedSettings = parseSavedDurations(savedSettings);
-  const durations = parsedSettings.durations ?? DEFAULT_DURATIONS;
-  const [durationDraft, setDurationDraft] = useState<Record<Mode, string>>({
-    focus: String(DEFAULT_DURATIONS.focus),
-    short_break: String(DEFAULT_DURATIONS.short_break),
-    long_break: String(DEFAULT_DURATIONS.long_break),
+  const parsedSettings = parseStudyTimerDurations(savedSettings);
+  const [durationDraft, setDurationDraft] = useState<Record<StudyTimerMode, string>>({
+    focus: String(DEFAULT_STUDY_TIMER_DURATIONS.focus),
+    short_break: String(DEFAULT_STUDY_TIMER_DURATIONS.short_break),
+    long_break: String(DEFAULT_STUDY_TIMER_DURATIONS.long_break),
   });
   const [showSettings, setShowSettings] = useState(false);
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
-  const [timeLeftOverride, setTimeLeftOverride] = useState<number | null>(null);
-  const timeLeft = timeLeftOverride ?? durations[mode] * 60;
-  const [isRunning, setIsRunning] = useState(false);
-  
   // Tracking for the database
   const [subject, setSubject] = useState("");
   const [topic, setTopic] = useState("");
   const [courseId, setCourseId] = useState("");
   const [topicId, setTopicId] = useState("");
-  const [startTime, setStartTime] = useState<Date | null>(null);
   const selectedCourse = courses.find((course) => course.id === courseId);
   const selectedTopic = topics.find((item) => item.id === topicId);
   const availableTopics = topics.filter((item) => item.course_id === courseId);
   
-  // Refs for accurate background timing
-  const targetEndTimeRef = useRef<number | null>(null);
+  useEffect(() => {
+    const savedDurations = parseStudyTimerDurations(savedSettings).durations;
+    setTimerDurations(savedDurations ?? DEFAULT_STUDY_TIMER_DURATIONS);
+  }, [savedSettings, setTimerDurations]);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    
-    if (isRunning) {
-      if (!targetEndTimeRef.current) {
-        targetEndTimeRef.current = Date.now() + timeLeft * 1000;
-      }
-
-      interval = setInterval(() => {
-        const now = Date.now();
-        const diff = Math.max(0, Math.floor((targetEndTimeRef.current! - now) / 1000));
-        
-        setTimeLeftOverride(diff);
-
-        if (diff === 0) {
-          // Defer state update to satisfy React 19
-          setTimeout(() => setIsRunning(false), 0);
-          targetEndTimeRef.current = null;
-        }
-      }, 500);
-    } else {
-      targetEndTimeRef.current = null;
-    }
-
-    return () => clearInterval(interval);
-  }, [isRunning, timeLeft]);
+    if (!isRunning) return;
+    const interval = window.setInterval(tickTimer, 500);
+    return () => window.clearInterval(interval);
+  }, [isRunning, tickTimer]);
 
   const saveMut = useMutation({
     mutationFn: async (input: {
@@ -154,7 +103,7 @@ export function StudyTimer({
       topic: string | null;
       course_id: string | null;
       topic_id: string | null;
-      session_type: Mode;
+      session_type: StudyTimerMode;
       start_time: string;
       end_time: string;
       duration_minutes: number;
@@ -191,36 +140,23 @@ export function StudyTimer({
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["study-sessions"] });
-      // Reset
-      setIsRunning(false);
-      setTimeLeftOverride(null);
+      resetTimer();
       setSubject("");
       setTopic("");
       setCourseId("");
       setTopicId("");
-      setStartTime(null);
       setSaveMessage("Session saved locally. Synchronization will retry in the background.");
     },
   });
 
   const toggleTimer = () => {
-    if (!isRunning && !startTime) {
-      setStartTime(new Date());
-    }
-    setIsRunning(!isRunning);
+    if (isRunning) pauseTimer();
+    else startTimer();
   };
 
-  const resetTimer = () => {
-    setIsRunning(false);
-    setTimeLeftOverride(null);
-    setStartTime(null);
-    targetEndTimeRef.current = null;
-  };
-
-  const handleModeChange = (newMode: Mode) => {
+  const handleModeChange = (newMode: StudyTimerMode) => {
     if (isRunning) return;
-    setMode(newMode);
-    setTimeLeftOverride(null);
+    setTimerMode(newMode);
   };
 
   const openSettings = () => {
@@ -241,16 +177,16 @@ export function StudyTimer({
       long_break: Number(durationDraft.long_break),
     };
 
-    if (!isValidDurations(nextDurations)) {
-      setSettingsError(`Enter whole-number durations between 1 and ${MAX_DURATION_MINUTES} minutes.`);
+    if (!isValidStudyTimerDurations(nextDurations)) {
+      setSettingsError(`Enter whole-number durations between 1 and ${MAX_STUDY_TIMER_DURATION_MINUTES} minutes.`);
       return;
     }
 
     try {
-      window.localStorage.setItem(TIMER_SETTINGS_KEY, JSON.stringify(nextDurations));
-      window.dispatchEvent(new Event(TIMER_SETTINGS_EVENT));
-      setTimeLeftOverride(null);
-      targetEndTimeRef.current = null;
+      window.localStorage.setItem(STUDY_TIMER_SETTINGS_KEY, JSON.stringify(nextDurations));
+      window.dispatchEvent(new Event(STUDY_TIMER_SETTINGS_EVENT));
+      setTimerDurations(nextDurations);
+      resetTimer();
       setSettingsError(null);
       setShowSettings(false);
     } catch (error) {
@@ -260,7 +196,8 @@ export function StudyTimer({
   };
 
   const saveSession = () => {
-    if (!startTime) return;
+    if (!startedAt) return;
+    const startTime = new Date(startedAt);
     const end = new Date();
     const duration = Math.round((end.getTime() - startTime.getTime()) / 60000);
     
@@ -299,7 +236,7 @@ export function StudyTimer({
     <GlassCard className="flex flex-col items-center p-6 md:p-10">
       <div className="mb-6 flex w-full flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2 rounded-xl bg-black/20 p-1">
-          {(["focus", "short_break", "long_break"] as Mode[]).map((m) => (
+          {(["focus", "short_break", "long_break"] as StudyTimerMode[]).map((m) => (
             <button
               key={m}
               onClick={() => handleModeChange(m)}
@@ -330,14 +267,14 @@ export function StudyTimer({
         <form onSubmit={saveSettings} className="mb-6 w-full max-w-xl rounded-xl border border-white/10 bg-black/20 p-4">
           <h2 className="mb-3 text-sm font-medium">Timer durations (minutes)</h2>
           <div className="grid gap-3 sm:grid-cols-3">
-            {(["focus", "short_break", "long_break"] as Mode[]).map((timerMode) => (
+            {(["focus", "short_break", "long_break"] as StudyTimerMode[]).map((timerMode) => (
               <label key={timerMode} className="text-xs text-muted-foreground">
                 {MODE_LABELS[timerMode]}
                 <input
                   required
                   type="number"
                   min={1}
-                  max={MAX_DURATION_MINUTES}
+                  max={MAX_STUDY_TIMER_DURATION_MINUTES}
                   step={1}
                   value={durationDraft[timerMode]}
                   onChange={(e) =>
@@ -409,7 +346,7 @@ export function StudyTimer({
           variant="outline" 
           size="icon" 
           onClick={saveSession}
-          disabled={!startTime || isRunning || saveMut.isPending}
+          disabled={!startedAt || isRunning || saveMut.isPending}
           className="rounded-full border-white/10 bg-black/20 size-12 text-accent-green hover:text-accent-green disabled:opacity-30"
           title="Save Session"
         >

@@ -32,6 +32,9 @@ import {
 } from "./relationships-snapshot";
 import { ActiveProjectsPanel } from "./active-projects-panel";
 import { CommandCentreGreeting } from "./command-centre-greeting";
+import { DashboardWidgetLayout } from "@/components/appearance/dashboard-widget-layout";
+import { CurrentTimeWidget } from "./current-time-widget";
+import { WeatherWidget } from "./weather-widget";
 
 const nowMs = (): number => Date.now();
 const THIRTY_MINUTES_MS = 30 * 60 * 1000;
@@ -308,9 +311,15 @@ export default async function Page() {
       </header>
 
       {/* Organic Masonry-Style Grid */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        <DashboardWidgetLayout widgetId="current-time">
+          <div className="md:col-span-1 lg:col-span-1">
+            <CurrentTimeWidget />
+          </div>
+        </DashboardWidgetLayout>
         
         {/* Highlight Stat */}
+        <DashboardWidgetLayout widgetId="tasks-completed">
         <div className="md:col-span-1 lg:col-span-1">
           <StatCard
             label="Tasks Completed"
@@ -321,14 +330,24 @@ export default async function Page() {
             widgetId="tasks-completed"
           />
         </div>
+        </DashboardWidgetLayout>
+
+        <DashboardWidgetLayout widgetId="weather">
+          <div className="col-span-2 md:col-span-1">
+            <WeatherWidget />
+          </div>
+        </DashboardWidgetLayout>
 
         {/* Focus Timer */}
-        <div className="md:col-span-1 lg:col-span-1">
+        <DashboardWidgetLayout widgetId="focus-timer">
+        <div className="col-span-2 md:col-span-1 lg:col-span-1">
           <FocusWidget />
         </div>
+        </DashboardWidgetLayout>
 
         {/* Habits (Spans 2 cols on desktop) */}
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="habits">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <TodayHabitsPanel
             today={today}
             initialHabits={habits}
@@ -346,12 +365,14 @@ export default async function Page() {
               }))}
           />
         </div>
+        </DashboardWidgetLayout>
 
         {/* Due Today */}
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="due-today">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <DashboardWidgetCard
             widgetId="due-today"
-            className="flex h-full flex-col p-5"
+            className="flex h-full flex-col p-3 md:p-5"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold tracking-tight">Tasks</h2>
@@ -399,15 +420,19 @@ export default async function Page() {
             )}
           </DashboardWidgetCard>
         </div>
+        </DashboardWidgetLayout>
 
-        <div className="md:col-span-1 lg:col-span-1">
+        <DashboardWidgetLayout widgetId="active-projects">
+        <div className="col-span-2 md:col-span-1 lg:col-span-1">
           <ActiveProjectsPanel projects={activeProjects} />
         </div>
+        </DashboardWidgetLayout>
 
-        <div className="md:col-span-1 lg:col-span-1">
+        <DashboardWidgetLayout widgetId="assessments">
+        <div className="col-span-2 md:col-span-1 lg:col-span-1">
            <DashboardWidgetCard
              widgetId="assessments"
-             className="flex h-full flex-col p-5"
+             className="flex h-full flex-col p-3 md:p-5"
            >
              <h2 className="text-sm font-semibold tracking-tight mb-4">Assessments</h2>
              {upcomingAssessments.length === 0 ? (
@@ -426,12 +451,14 @@ export default async function Page() {
              )}
            </DashboardWidgetCard>
         </div>
+        </DashboardWidgetLayout>
 
         {/* Daily Review */}
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="daily-review">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <DashboardWidgetCard
             widgetId="daily-review"
-            className="flex h-full flex-col p-5"
+            className="flex h-full flex-col p-3 md:p-5"
           >
              <h2 className="text-sm font-semibold tracking-tight mb-4 flex items-center gap-2">
                Daily Review
@@ -452,11 +479,13 @@ export default async function Page() {
              )}
           </DashboardWidgetCard>
         </div>
+        </DashboardWidgetLayout>
 
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="schedule">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <DashboardWidgetCard
             widgetId="schedule"
-            className="flex h-full flex-col p-5"
+            className="flex h-full flex-col p-3 md:p-5"
           >
             <div className="mb-4 flex items-center justify-between">
               <h2 className="text-sm font-semibold tracking-tight">Today&apos;s schedule</h2>
@@ -489,22 +518,27 @@ export default async function Page() {
             )}
           </DashboardWidgetCard>
         </div>
+        </DashboardWidgetLayout>
 
         {/* Spiritual & Relationships */}
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="spiritual">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <SpiritualSnapshot
             initialPrayers={prayers}
             hasReflectionToday={hasReflectionToday}
           />
         </div>
+        </DashboardWidgetLayout>
         
-        <div className="md:col-span-1 lg:col-span-2">
+        <DashboardWidgetLayout widgetId="relationships">
+        <div className="col-span-2 md:col-span-1 lg:col-span-2">
           <RelationshipsSnapshot
             today={today}
             initialFollowUps={upcomingFollowUps}
             importantDates={importantDates}
           />
         </div>
+        </DashboardWidgetLayout>
 
       </div>
     </div>

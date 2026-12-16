@@ -29,4 +29,29 @@ describe("appearance persistence", () => {
       ).widgetColors
     ).toEqual({ "tasks-completed": "#112233" });
   });
+
+  it("defaults missing widget visibility and order arrays", () => {
+    const currentState = useAppearance.getState();
+    const merged = mergeAppearanceState(
+      { hiddenWidgetIds: null, widgetOrder: null },
+      currentState
+    );
+
+    expect(merged.hiddenWidgetIds).toEqual([]);
+    expect(merged.widgetOrder).toEqual(
+      currentState.widgetOrder
+    );
+  });
+
+  it("normalizes malformed and partial widget order data", () => {
+    const currentState = useAppearance.getState();
+    const merged = mergeAppearanceState(
+      { hiddenWidgetIds: "tasks-completed", widgetOrder: ["schedule", "invalid"] },
+      currentState
+    );
+
+    expect(merged.hiddenWidgetIds).toEqual([]);
+    expect(merged.widgetOrder[0]).toBe("schedule");
+    expect(merged.widgetOrder).toHaveLength(currentState.widgetOrder.length);
+  });
 });

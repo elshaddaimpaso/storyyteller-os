@@ -12,11 +12,18 @@ export function ReviewFormDialog({
   initial,
   defaultDate,
   userId,
+  draft,
 }: {
   onClose: () => void;
   initial: LocalReview | null;
   defaultDate: string;
   userId: string;
+  draft?: {
+    wentWell: string;
+    wentPoorly: string;
+    tomorrowPriorities: string;
+    freeReflection: string;
+  } | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
@@ -24,10 +31,10 @@ export function ReviewFormDialog({
   const [reviewDate, setReviewDate] = useState(initial?.review_date ?? defaultDate);
   const [mood, setMood] = useState<number | null>(initial?.mood ?? null);
   const [energy, setEnergy] = useState<number | null>(initial?.energy ?? null);
-  const [wentWell, setWentWell] = useState(initial?.went_well ?? "");
-  const [wentPoorly, setWentPoorly] = useState(initial?.went_poorly ?? "");
-  const [tomorrow, setTomorrow] = useState(initial?.tomorrow_priorities ?? "");
-  const [reflection, setReflection] = useState(initial?.free_reflection ?? "");
+  const [wentWell, setWentWell] = useState(initial?.went_well ?? draft?.wentWell ?? "");
+  const [wentPoorly, setWentPoorly] = useState(initial?.went_poorly ?? draft?.wentPoorly ?? "");
+  const [tomorrow, setTomorrow] = useState(initial?.tomorrow_priorities ?? draft?.tomorrowPriorities ?? "");
+  const [reflection, setReflection] = useState(initial?.free_reflection ?? draft?.freeReflection ?? "");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

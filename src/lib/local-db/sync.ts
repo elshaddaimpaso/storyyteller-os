@@ -27,7 +27,7 @@ export async function syncNow(userId: string) {
       "projects", "project_milestones",
       "courses", "modules", "topics", "lectures", "assessments",
       "study_sessions", "study_goals", "calendar_events", "tags", "sources",
-      "note_tags", "notifications"
+      "note_tags", "notifications", "flashcards"
     ];
 
     await Promise.all(

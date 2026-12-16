@@ -7,6 +7,7 @@ import type {
   Project,
   TaskStatus,
   TaskPriority,
+  TaskRecurrence,
 } from "@/lib/schemas/productivity";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,12 @@ export function TaskFormDialog({
   );
   const [dueAt, setDueAt] = useState(toLocalInput(initial?.due_at ?? null));
   const [projectId, setProjectId] = useState(initial?.project_id ?? "");
+  const [recurrenceRule, setRecurrenceRule] = useState<TaskRecurrence>(
+    initial?.recurrence_rule ?? "none"
+  );
+  const [recurrenceEndAt, setRecurrenceEndAt] = useState(
+    toLocalInput(initial?.recurrence_end_at ?? null)
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,6 +64,10 @@ export function TaskFormDialog({
       scheduled_start: null,
       scheduled_end: null,
       estimated_minutes: null,
+      recurrence_rule: recurrenceRule,
+      recurrence_end_at: recurrenceEndAt
+        ? new Date(recurrenceEndAt).toISOString()
+        : null,
     };
 
     try {
@@ -135,6 +146,34 @@ export function TaskFormDialog({
             onChange={(e) => setDueAt(e.target.value)}
             className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-medium">Repeats</label>
+            <select
+              value={recurrenceRule}
+              onChange={(event) =>
+                setRecurrenceRule(event.target.value as TaskRecurrence)
+              }
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              <option value="none">Does not repeat</option>
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+          {recurrenceRule !== "none" && (
+            <div>
+              <label className="text-xs font-medium">Repeat until</label>
+              <input
+                type="datetime-local"
+                value={recurrenceEndAt}
+                onChange={(event) => setRecurrenceEndAt(event.target.value)}
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </div>
+          )}
         </div>
         {projects.length > 0 && (
           <div>
