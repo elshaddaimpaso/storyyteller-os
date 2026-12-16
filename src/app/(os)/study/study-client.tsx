@@ -13,6 +13,7 @@ import { StudyTimer } from "./study-timer";
 import { GlassCard } from "@/components/ui/glass-card";
 import { StudyGoalsPanel } from "./study-goals-panel";
 import { SessionHistory } from "./session-history";
+import { FlashcardReviewPanel } from "./flashcard-review-panel";
 
 export function StudyClient({
   userId,
@@ -75,6 +76,7 @@ export function StudyClient({
         {/* Sidebar Area */}
         <div className="space-y-4">
           <StudyGoalsPanel goals={goals} />
+          <FlashcardReviewPanel userId={userId} />
           
           <GlassCard className="p-5">
             <h2 className="text-sm font-semibold tracking-tight mb-2">Today&apos;s Stats</h2>

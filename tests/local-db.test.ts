@@ -6,6 +6,7 @@ import {
   getSyncTableConfig,
   toServerSyncPayload,
 } from "../src/lib/local-db/sync-schema";
+import { nextDueAt } from "../src/lib/local-db/task-repository";
 
 describe("Story OS local database", () => {
   beforeEach(async () => {
@@ -74,6 +75,13 @@ describe("Story OS local database", () => {
     const failed = await db.sync_queue.filter((op) => op.status === "failed").toArray();
     expect(failed).toHaveLength(1);
     expect(await db.tasks.get("task-1")).toBeTruthy();
+  });
+
+  it("calculates daily and weekly recurring task dates", () => {
+    expect(nextDueAt("2026-12-16T09:00:00.000Z", "daily"))
+      .toBe("2026-12-17T09:00:00.000Z");
+    expect(nextDueAt("2026-12-16T09:00:00.000Z", "weekly"))
+      .toBe("2026-12-23T09:00:00.000Z");
   });
 });
 

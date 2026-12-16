@@ -6,6 +6,7 @@ import { Sidebar } from "@/components/desktop/sidebar";
 import { ContextPanel } from "@/components/desktop/context-panel";
 import { Dock } from "@/components/desktop/dock";
 import { AppLauncher } from "@/components/desktop/app-launcher";
+import { QuickCapture } from "@/components/desktop/quick-capture";
 import { FirebaseNotificationActions } from "@/components/notifications/firebase-notification-actions";
 
 export default async function OSLayout({
@@ -64,11 +65,12 @@ export default async function OSLayout({
       </div>
 
       {/* Right Context Panel */}
-      <ContextPanel />
+      <ContextPanel userId={user.id} />
 
       {/* Floating Dock */}
       <Dock />
       <AppLauncher />
+      <QuickCapture userId={user.id} />
       <FirebaseNotificationActions />
     </div>
   );

@@ -1,3 +1,5 @@
+const SHELL_CACHE_NAME = "story-os-shell-v2";
+
 self.addEventListener("push", (event) => {
   let payload = {};
 
@@ -38,7 +40,7 @@ self.addEventListener("notificationclick", (event) => {
 });
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open("story-os-shell-v1").then((cache) =>
+    caches.open(SHELL_CACHE_NAME).then((cache) =>
       cache.addAll(["/", "/offline.html", "/icon-192.png", "/icon-512.png"])
     )
   );
@@ -49,8 +51,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
       Promise.all(
-        keys
-          .filter((key) => key.startsWith("story-os-") && key !== "story-os-shell-v1")
+        keys.filter((key) => key.startsWith("story-os-") && key !== SHELL_CACHE_NAME)
           .map((key) => caches.delete(key))
       )
     )
@@ -73,7 +74,6 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (
-    url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/icon.png" ||
     url.pathname === "/icon-192.png" ||
     url.pathname === "/icon-512.png" ||
@@ -86,7 +86,7 @@ self.addEventListener("fetch", (event) => {
           fetch(event.request).then((response) => {
             if (response.ok) {
               const copy = response.clone();
-              caches.open("story-os-shell-v1").then((cache) => cache.put(event.request, copy));
+              caches.open(SHELL_CACHE_NAME).then((cache) => cache.put(event.request, copy));
             }
             return response;
           })

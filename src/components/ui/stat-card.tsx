@@ -65,7 +65,7 @@ export function StatCard({
     return (
       <DashboardWidgetCard
         widgetId={widgetId}
-        className="relative overflow-hidden border-none bg-[var(--accent-primary)] p-5 shadow-[0_0_40px_-10px_var(--accent-primary)]"
+        className="relative overflow-hidden border-none bg-[var(--accent-primary)] p-3 shadow-[0_0_40px_-10px_var(--accent-primary)] md:p-5"
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-black/60">
@@ -73,8 +73,8 @@ export function StatCard({
           </p>
           <Icon className="size-4 text-black/60" strokeWidth={2} />
         </div>
-        <div className="mt-6">
-          <p className="font-mono text-4xl font-semibold leading-none tabular-nums text-black">
+        <div className="mt-4 md:mt-6">
+          <p className="font-mono text-3xl font-semibold leading-none tabular-nums text-black md:text-4xl">
             {value}
           </p>
           {hint && (
@@ -90,7 +90,7 @@ export function StatCard({
   return (
     <DashboardWidgetCard
       widgetId={widgetId}
-      className="flex flex-col justify-between p-5 transition-colors hover:border-white/20"
+      className="flex flex-col justify-between p-3 transition-colors hover:border-white/20 md:p-5"
     >
       <div className="flex items-start justify-between gap-3">
         <p className="text-[10.5px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
@@ -109,7 +109,7 @@ export function StatCard({
       <div className="mt-4">
         <p
           className={cn(
-            "font-mono text-3xl font-medium leading-none tabular-nums",
+            "font-mono text-2xl font-medium leading-none tabular-nums md:text-3xl",
             accent === "neutral" ? "text-foreground" : accentText[accent]
           )}
         >

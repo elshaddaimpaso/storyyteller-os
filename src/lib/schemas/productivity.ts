@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const taskStatusSchema = z.enum(["todo", "in_progress", "done", "archived"]);
 export const taskPrioritySchema = z.enum(["low", "medium", "high", "urgent"]);
+export const taskRecurrenceSchema = z.enum(["none", "daily", "weekly", "monthly"]);
 
 export const taskInputSchema = z.object({
   title: z.string().min(1, "Title required").max(200),
@@ -13,11 +14,14 @@ export const taskInputSchema = z.object({
   scheduled_end: z.string().datetime().optional().nullable(),
   estimated_minutes: z.number().int().positive().optional().nullable(),
   project_id: z.string().uuid().optional().nullable(),
+  recurrence_rule: taskRecurrenceSchema.default("none"),
+  recurrence_end_at: z.string().datetime().optional().nullable(),
 });
 
 export type TaskInput = z.infer<typeof taskInputSchema>;
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export type TaskPriority = z.infer<typeof taskPrioritySchema>;
+export type TaskRecurrence = z.infer<typeof taskRecurrenceSchema>;
 
 export type Task = {
   id: string;
@@ -31,6 +35,8 @@ export type Task = {
   scheduled_start: string | null;
   scheduled_end: string | null;
   estimated_minutes: number | null;
+  recurrence_rule: TaskRecurrence;
+  recurrence_end_at: string | null;
   completed_at: string | null;
   deleted_at: string | null;
   created_at: string;

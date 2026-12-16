@@ -4,9 +4,11 @@ import { signOut, updateDisplayName, updateTimezone } from "@/app/(auth)/actions
 import { Button } from "@/components/ui/button";
 import { GlassCard } from "@/components/ui/glass-card";
 import { AppearanceSettingsWrapper } from "@/components/appearance/appearance-settings-wrapper";
+import { DashboardWidgetSettings } from "@/components/appearance/dashboard-widget-settings";
 import { ExportButton } from "./export-button";
 import { DeleteAccountForm } from "./delete-account-form";
 import { AvatarSettings } from "./avatar-settings";
+import { WeatherLocationSettings } from "./weather-location-settings";
 
 export default async function Page({
   searchParams,
@@ -138,6 +140,8 @@ export default async function Page({
           </form>
         </GlassCard>
 
+        <WeatherLocationSettings />
+
         <GlassCard className="p-5">
         <h2 className="text-sm font-semibold mb-2">Data</h2>
         <p className="text-xs text-muted-foreground mb-4">
@@ -168,6 +172,7 @@ export default async function Page({
       </div>
 
       <div className={tab === "appearance" ? "block space-y-6" : "hidden"}>
+        <DashboardWidgetSettings />
         <AppearanceSettingsWrapper />
       </div>
     </div>

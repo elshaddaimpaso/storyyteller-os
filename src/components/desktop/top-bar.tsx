@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LogOut, Search } from "lucide-react";
+import { LogOut, Plus, Search } from "lucide-react";
 import { useShell } from "@/stores/shell";
 import { Button } from "@/components/ui/button";
 import { MobileNav } from "./mobile-nav";
@@ -24,6 +24,7 @@ export function TopBar({
   initialUnreadCount: number;
 }) {
   const setLauncherOpen = useShell((s) => s.setLauncherOpen);
+  const setCaptureOpen = useShell((s) => s.setCaptureOpen);
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
@@ -58,6 +59,13 @@ export function TopBar({
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
+        <button
+          onClick={() => setCaptureOpen(true)}
+          className="flex size-8 items-center justify-center rounded-xl border border-white/5 bg-[var(--accent-primary)]/15 text-[var(--accent-primary)] transition-colors hover:bg-[var(--accent-primary)]/25"
+          aria-label="Quick capture"
+        >
+          <Plus className="size-4" strokeWidth={2} />
+        </button>
         <button
           onClick={() => setLauncherOpen(true)}
           className="flex items-center gap-2 rounded-xl border border-white/5 bg-black/20 px-2.5 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-white/10 hover:text-foreground"

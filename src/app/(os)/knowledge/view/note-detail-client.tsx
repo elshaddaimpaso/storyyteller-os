@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { NoteFormDialog } from "../note-form-dialog";
 import { TagsPanel } from "./tags-panel";
 import { SourcesPanel } from "./sources-panel";
+import { Modal } from "@/components/desktop/dialog";
+import { createFlashcard } from "@/lib/local-db/flashcard-repository";
 
 export function NoteDetailClient() {
   const router = useRouter();
@@ -19,6 +21,10 @@ export function NoteDetailClient() {
   const noteId = searchParams.get("id");
   const qc = useQueryClient();
   const [showEdit, setShowEdit] = useState(false);
+  const [showFlashcard, setShowFlashcard] = useState(false);
+  const [flashcardFront, setFlashcardFront] = useState("");
+  const [flashcardBack, setFlashcardBack] = useState("");
+  const [flashcardError, setFlashcardError] = useState<string | null>(null);
 
   // 1. Get note from Dexie
   const note = useLiveQuery(() => noteId ? db.notes.get(noteId) : undefined, [noteId]);
@@ -66,6 +72,17 @@ export function NoteDetailClient() {
           </div>
         </div>
         <div className="flex shrink-0 gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setFlashcardFront(note.title);
+              setFlashcardBack(note.content);
+              setFlashcardError(null);
+              setShowFlashcard(true);
+            }}
+          >
+            Flashcard
+          </Button>
           <Button variant="outline" onClick={() => setShowEdit(true)}>Edit</Button>
           <Button variant="outline" onClick={handleDelete}>Delete</Button>
         </div>
@@ -127,6 +144,66 @@ export function NoteDetailClient() {
           <SourcesPanel noteId={note.id} sources={sources} onChange={() => qc.invalidateQueries({ queryKey: ["note-relations", noteId] })} />
         </>
       )}
+
+      <Modal
+        open={showFlashcard}
+        onClose={() => setShowFlashcard(false)}
+        title="Create flashcard"
+      >
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void (async () => {
+              setFlashcardError(null);
+              try {
+                await createFlashcard(note.user_id, {
+                  front: flashcardFront,
+                  back: flashcardBack,
+                  noteId: note.id,
+                });
+                setShowFlashcard(false);
+              } catch (error) {
+                setFlashcardError(
+                  error instanceof Error ? error.message : "Could not create flashcard"
+                );
+              }
+            })();
+          }}
+        >
+          {flashcardError && (
+            <p className="rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {flashcardError}
+            </p>
+          )}
+          <div>
+            <label className="text-xs font-medium">Question</label>
+            <textarea
+              required
+              value={flashcardFront}
+              onChange={(event) => setFlashcardFront(event.target.value)}
+              rows={3}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium">Answer</label>
+            <textarea
+              required
+              value={flashcardBack}
+              onChange={(event) => setFlashcardBack(event.target.value)}
+              rows={6}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="outline" onClick={() => setShowFlashcard(false)}>
+              Cancel
+            </Button>
+            <Button type="submit">Create card</Button>
+          </div>
+        </form>
+      </Modal>
 
       {showEdit && (
         <NoteFormDialog

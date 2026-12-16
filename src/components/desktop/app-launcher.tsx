@@ -19,6 +19,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { globalSearch, type SearchResult } from "@/lib/queries/search";
 
 const quickActions = [
+  { id: "quick-capture", label: "Quick capture", href: "#capture", capture: true, icon: Plus },
   { id: "new-task", label: "Quick capture: task", href: "/tasks?new=true", icon: Plus },
   { id: "new-note", label: "Quick capture: note", href: "/knowledge?new=true", icon: Plus },
   { id: "settings", label: "Open Settings", href: "/settings", icon: Plus },
@@ -28,6 +29,7 @@ export function AppLauncher() {
   const router = useRouter();
   const open = useShell((s) => s.launcherOpen);
   const setOpen = useShell((s) => s.setLauncherOpen);
+  const setCaptureOpen = useShell((s) => s.setCaptureOpen);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [resultsForQuery, setResultsForQuery] = useState("");
@@ -131,6 +133,11 @@ export function AppLauncher() {
     setOpen(false);
     setQuery("");
     setSelectedIndex(0);
+
+    if (item.type === "action" && "capture" in item && item.capture) {
+      setCaptureOpen(true);
+      return;
+    }
     
     if (item.type === 'nav' || item.type === 'action' || item.type === 'db') {
       router.push(item.href);
