@@ -73,8 +73,66 @@ export function CalendarClient({
   const past =
     now === null
       ? []
-      : events.filter((e) => new Date(e.ends_at).getTime() < now);
-  const grouped = groupByDate(upcoming);
+      : events
+          .filter((e) => new Date(e.ends_at).getTime() < now)
+          .sort((a, b) => new Date(b.starts_at).getTime() - new Date(a.starts_at).getTime());
+  const upcomingGrouped = groupByDate(upcoming);
+  const pastGrouped = groupByDate(past);
+
+  function renderEventGroups(groups: Map<string, CalendarEvent[]>) {
+    return Array.from(groups.entries()).map(([dateLabel, items]) => (
+      <section key={dateLabel}>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          {dateLabel}
+        </h3>
+        <ul className="divide-y rounded-lg border bg-card">
+          {items.map((ev) => (
+            <li key={ev.id} className="flex items-start gap-3 p-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-sm font-medium">{ev.title}</div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {ev.all_day
+                    ? "All day"
+                    : `${new Date(ev.starts_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })} – ${new Date(ev.ends_at).toLocaleTimeString([], {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`}
+                  {ev.location && ` · ${ev.location}`}
+                </div>
+                {ev.description && (
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                    {ev.description}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  onClick={() => {
+                    setEditing(ev);
+                    setShowForm(true);
+                  }}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm("Delete this event?")) deleteMut.mutate(ev.id);
+                  }}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ));
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
@@ -95,67 +153,25 @@ export function CalendarClient({
         </Button>
       </div>
 
-      {upcoming.length === 0 ? (
-        <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-          No upcoming events. Create one to see it here.
-        </p>
-      ) : (
-        <div className="space-y-6">
-          {Array.from(grouped.entries()).map(([dateLabel, items]) => (
-            <section key={dateLabel}>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                {dateLabel}
-              </h2>
-              <ul className="divide-y rounded-lg border bg-card">
-                {items.map((ev) => (
-                  <li key={ev.id} className="flex items-start gap-3 p-3">
-                    <div className="min-w-0 flex-1">
-                      <div className="text-sm font-medium">{ev.title}</div>
-                      <div className="mt-1 text-xs text-muted-foreground">
-                        {ev.all_day
-                          ? "All day"
-                          : `${new Date(ev.starts_at).toLocaleTimeString([], {
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })} – ${new Date(ev.ends_at).toLocaleTimeString(
-                              [],
-                              { hour: "2-digit", minute: "2-digit" }
-                            )}`}
-                        {ev.location && ` · ${ev.location}`}
-                      </div>
-                      {ev.description && (
-                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
-                          {ev.description}
-                        </p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2 text-xs">
-                      <button
-                        onClick={() => {
-                          setEditing(ev);
-                          setShowForm(true);
-                        }}
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => {
-                          if (confirm("Delete this event?"))
-                            deleteMut.mutate(ev.id);
-                        }}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-        </div>
-      )}
+      <div className="space-y-6">
+        <section className="space-y-4">
+          <h2 className="text-sm font-semibold">Upcoming events</h2>
+          {upcoming.length === 0 ? (
+            <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
+              No upcoming events. Create one to see it here.
+            </p>
+          ) : (
+            renderEventGroups(upcomingGrouped)
+          )}
+        </section>
+
+        {past.length > 0 && (
+          <section className="space-y-4">
+            <h2 className="text-sm font-semibold">Past events</h2>
+            {renderEventGroups(pastGrouped)}
+          </section>
+        )}
+      </div>
 
       {showForm && (
         <EventFormDialog

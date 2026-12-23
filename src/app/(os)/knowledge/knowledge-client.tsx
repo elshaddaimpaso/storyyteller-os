@@ -8,6 +8,7 @@ import { syncNow } from "@/lib/local-db/sync";
 import type { NoteCollection } from "@/lib/schemas/knowledge";
 import { Button } from "@/components/ui/button";
 import { NoteFormDialog } from "./note-form-dialog";
+import { LayoutGrid, List, Plus, Search } from "lucide-react";
 
 const collectionLabels: Record<NoteCollection, string> = {
   inbox: "Inbox",
@@ -30,6 +31,16 @@ const collectionOrder: (NoteCollection | "all")[] = [
   "reflections",
 ];
 
+const noteCardColors: Record<NoteCollection, string> = {
+  inbox: "bg-sky-50 dark:bg-sky-950/35",
+  medicine: "bg-emerald-50 dark:bg-emerald-950/35",
+  theology: "bg-violet-50 dark:bg-violet-950/35",
+  philosophy: "bg-amber-50 dark:bg-amber-950/35",
+  psychology: "bg-pink-50 dark:bg-pink-950/35",
+  technology: "bg-blue-50 dark:bg-blue-950/35",
+  reflections: "bg-orange-50 dark:bg-orange-950/35",
+};
+
 export function KnowledgeClient({ 
   userId,
   isNew = false,
@@ -40,6 +51,7 @@ export function KnowledgeClient({
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState<NoteCollection | null>(null);
   const [showCreate, setShowCreate] = useState(isNew);
+  const [view, setView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     syncNow(userId).catch(console.error);
@@ -65,78 +77,127 @@ export function KnowledgeClient({
     });
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
-      <div className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-7 px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Knowledge</h1>
+          <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+            Your library
+          </p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">Knowledge</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {filtered.length} note{filtered.length === 1 ? "" : "s"}
+            {filtered.length} {filtered.length === 1 ? "note" : "notes"} to explore
           </p>
         </div>
-        <Button onClick={() => setShowCreate(true)}>New note</Button>
+        <Button onClick={() => setShowCreate(true)}>
+          <Plus data-icon="inline-start" />
+          New note
+        </Button>
       </div>
 
-      <div className="space-y-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search title or content…"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ring"
-        />
-        <div className="flex flex-wrap gap-1 text-xs">
+      <div className="flex flex-col gap-3 rounded-2xl border bg-card/70 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <label className="relative block w-full sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search notes..."
+            aria-label="Search notes"
+            className="w-full rounded-xl border bg-background py-2.5 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-ring"
+          />
+        </label>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-1.5 text-xs">
           {collectionOrder.map((c) => (
             <button
               key={c}
               onClick={() => setCollection(c === "all" ? null : c)}
-              className={`rounded-md border px-2 py-1 ${
+              className={`rounded-full border px-3 py-1.5 transition-colors ${
                 (c === "all" && collection === null) ||
                 (c !== "all" && collection === c)
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-accent/50"
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-accent"
               }`}
             >
               {c === "all" ? "All" : collectionLabels[c]}
             </button>
           ))}
+          </div>
+          <div className="hidden shrink-0 items-center rounded-lg border p-0.5 sm:flex">
+            <button
+              type="button"
+              aria-label="Grid view"
+              aria-pressed={view === "grid"}
+              onClick={() => setView("grid")}
+              className={`rounded-md p-1.5 ${view === "grid" ? "bg-accent text-foreground" : "text-muted-foreground"}`}
+            >
+              <LayoutGrid className="size-4" />
+            </button>
+            <button
+              type="button"
+              aria-label="List view"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+              className={`rounded-md p-1.5 ${view === "list" ? "bg-accent text-foreground" : "text-muted-foreground"}`}
+            >
+              <List className="size-4" />
+            </button>
+          </div>
         </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
-          {query || collection
-            ? "No notes match your filters."
-            : "No notes yet. Create your first one."}
-        </p>
+        <div className="rounded-2xl border border-dashed bg-card/50 px-6 py-16 text-center">
+          <p className="text-base font-medium">
+            {query || collection ? "No notes match your filters" : "Your library is ready"}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {query || collection ? "Try another search or collection." : "Create your first note to get started."}
+          </p>
+          {!query && !collection && (
+            <Button className="mt-4" onClick={() => setShowCreate(true)}>
+              <Plus data-icon="inline-start" />
+              Create a note
+            </Button>
+          )}
+        </div>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className={view === "grid"
+          ? "grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          : "divide-y overflow-hidden rounded-2xl border bg-card"
+        }>
           {filtered.map((n) => (
-            <li key={n.id} className="p-3">
-              {/* UPDATED LINK HERE */}
+            <li
+              key={n.id}
+              className={view === "grid"
+                ? `group overflow-hidden rounded-2xl border transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg ${noteCardColors[n.collection]}`
+                : "p-4 transition-colors hover:bg-accent/40"
+              }
+            >
               <Link
                 href={`/knowledge/view?id=${n.id}`}
-                className="block space-y-1 hover:opacity-80"
+                className={view === "grid" ? "flex min-h-52 flex-col p-5" : "block space-y-1"}
               >
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium">{n.title}</span>
-                  {n.is_pinned && (
-                    <span className="text-xs text-muted-foreground">📌</span>
-                  )}
+                <div className="flex items-start gap-2">
+                  <h2 className="min-w-0 flex-1 text-base font-semibold leading-snug group-hover:text-primary">
+                    {n.title}
+                  </h2>
+                  {n.is_pinned && <span className="text-xs" aria-label="Pinned">📌</span>}
+                </div>
+                {n.content && (
+                  <p className={`mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground ${view === "grid" ? "line-clamp-5" : "line-clamp-2"}`}>
+                    {n.content.replace(/[#*_`>-]/g, "").slice(0, 400)}
+                  </p>
+                )}
+                <div className={`mt-auto flex items-center justify-between gap-2 text-xs text-muted-foreground ${view === "grid" ? "pt-5" : ""}`}>
+                  <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-medium uppercase tracking-wide text-accent-foreground">
+                    {collectionLabels[n.collection]}
+                  </span>
+                  <span>{new Date(n.updated_at).toLocaleDateString()}</span>
                   {n._sync_status === "pending" && (
                     <span className="text-[10px] text-accent-amber">Syncing...</span>
                   )}
-                  <span className="ml-auto shrink-0 rounded-full border px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
-                    {collectionLabels[n.collection]}
-                  </span>
                 </div>
-                {n.content && (
-                  <p className="line-clamp-2 text-xs text-muted-foreground">
-                    {n.content.slice(0, 200)}
-                  </p>
-                )}
-                <p className="text-[10px] text-muted-foreground">
-                  Updated {new Date(n.updated_at).toLocaleDateString()}
-                </p>
               </Link>
             </li>
           ))}

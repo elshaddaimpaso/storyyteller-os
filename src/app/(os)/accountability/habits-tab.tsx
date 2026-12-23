@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { upsertHabitLog } from "@/lib/local-db/accountability-repository";
+import { deleteHabit, upsertHabitLog } from "@/lib/local-db/accountability-repository";
 import type { LocalHabit, LocalHabitLog } from "@/lib/local-db/db";
 import { Button } from "@/components/ui/button";
 import { HabitFormDialog } from "./habit-form-dialog";
@@ -24,6 +24,10 @@ export function HabitsTab({
 
   const logMut = useMutation({
     mutationFn: (input: Parameters<typeof upsertHabitLog>[1]) => upsertHabitLog(userId, input),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: (habitId: string) => deleteHabit(userId, habitId),
   });
 
   const countByHabitDate: Record<string, Record<string, number>> = {};
@@ -70,6 +74,20 @@ export function HabitsTab({
                       {h.frequency === "daily" ? `${todayCount} / ${target} today` : `Weekly target ${target}`}
                     </div>
                   </div>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${h.name}`}
+                    disabled={deleteMut.isPending && deleteMut.variables === h.id}
+                    onClick={() => {
+                      if (confirm(`Delete the habit "${h.name}"?`)) {
+                        deleteMut.reset();
+                        deleteMut.mutate(h.id);
+                      }
+                    }}
+                    className="text-xs text-muted-foreground hover:text-destructive disabled:opacity-50"
+                  >
+                    {deleteMut.isPending && deleteMut.variables === h.id ? "Deleting…" : "Delete"}
+                  </button>
                 </div>
                 <div className="mt-3 flex gap-1">
                   {last14Dates.map((d) => {
@@ -85,6 +103,12 @@ export function HabitsTab({
             );
           })}
         </ul>
+      )}
+
+      {deleteMut.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Could not delete habit: {deleteMut.error.message}
+        </p>
       )}
 
       {form.open && (

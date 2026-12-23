@@ -7,11 +7,13 @@ export function Modal({
   onClose,
   title,
   children,
+  size = "default",
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   children: React.ReactNode;
+  size?: "default" | "wide";
 }) {
   useEffect(() => {
     if (!open) return;
@@ -33,7 +35,7 @@ export function Modal({
     >
       <div className="flex min-h-full items-center justify-center">
         <div
-          className="w-full max-w-lg rounded-xl border bg-background p-6 shadow-xl"
+          className={`w-full ${size === "wide" ? "max-w-4xl" : "max-w-lg"} rounded-xl border bg-background p-6 shadow-xl`}
           onClick={(e) => e.stopPropagation()}
         >
           <div className="mb-4 flex items-center justify-between">

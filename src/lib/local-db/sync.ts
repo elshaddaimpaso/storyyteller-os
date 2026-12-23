@@ -10,6 +10,33 @@ import {
 
 let isSyncing = false;
 
+function getSyncErrorDetails(error: unknown) {
+  const record =
+    typeof error === "object" && error !== null
+      ? (error as Record<string, unknown>)
+      : null;
+  const message =
+    error instanceof Error
+      ? error.message
+      : typeof record?.message === "string"
+        ? record.message
+        : String(error);
+
+  return {
+    name:
+      error instanceof Error
+        ? error.name
+        : typeof record?.name === "string"
+          ? record.name
+          : undefined,
+    message,
+    code: typeof record?.code === "string" ? record.code : undefined,
+    details: typeof record?.details === "string" ? record.details : undefined,
+    hint: typeof record?.hint === "string" ? record.hint : undefined,
+    status: typeof record?.status === "number" ? record.status : undefined,
+  };
+}
+
 export async function syncNow(userId: string) {
   if (typeof navigator !== "undefined" && !navigator.onLine) return;
   if (isSyncing) return;
@@ -17,6 +44,7 @@ export async function syncNow(userId: string) {
   isSyncing = true;
   try {
     const supabase = createClient();
+    await repairGeneratedNoteColumnQueueItems();
     await processQueue(supabase);
     
     const tablesToSync = [
@@ -44,6 +72,32 @@ export async function syncNow(userId: string) {
   } finally {
     isSyncing = false;
   }
+}
+
+async function repairGeneratedNoteColumnQueueItems() {
+  await db.transaction("rw", db.sync_queue, async () => {
+    const noteOperations = await db.sync_queue
+      .where("table")
+      .equals("notes")
+      .toArray();
+
+    for (const operation of noteOperations) {
+      if (!operation.id || !("content_tsv" in operation.payload)) continue;
+
+      const payload = { ...operation.payload };
+      delete payload.content_tsv;
+      const retryState =
+        operation.status === "failed"
+          ? {
+              status: "pending" as const,
+              attempts: 0,
+              last_error: null,
+              next_attempt_at: null,
+            }
+          : {};
+      await db.sync_queue.update(operation.id, { payload, ...retryState });
+    }
+  });
 }
 
 async function processQueue(supabase: SupabaseClient) {
@@ -106,12 +160,14 @@ async function processQueue(supabase: SupabaseClient) {
       
       if (op.id) await db.sync_queue.delete(op.id);
     } catch (err) {
-      console.error(`Sync failed for op ${op.table}`, op, err);
-      const message = err instanceof Error ? err.message : String(err);
-      const statusCode =
-        typeof err === "object" && err !== null && "status" in err
-          ? Number((err as { status?: number }).status)
-          : 0;
+      const errorDetails = getSyncErrorDetails(err);
+      console.error("Sync failed for queued operation", {
+        table: op.table,
+        operationId: op.id,
+        operationType: op.type,
+        error: errorDetails,
+      });
+      const { message, status: statusCode = 0 } = errorDetails;
       const permanent =
         statusCode >= 400 && statusCode < 500 && statusCode !== 408 && statusCode !== 409;
       const attempts = (op.attempts ?? 0) + 1;

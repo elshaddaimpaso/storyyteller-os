@@ -57,3 +57,22 @@ export async function upsertHabitLog(userId: string, input: HabitLogInput) {
   });
   syncNow(userId).catch(console.error);
 }
+
+export async function deleteHabit(userId: string, id: string) {
+  const now = new Date().toISOString();
+
+  await db.transaction("rw", db.habits, db.sync_queue, async () => {
+    const existing = await db.habits.get(id);
+    if (!existing || existing.user_id !== userId) throw new Error("Habit not found.");
+
+    await db.habits.update(id, { _sync_status: "deleted", deleted_at: now });
+    await db.sync_queue.add({
+      type: "DELETE",
+      table: "habits",
+      payload: { id },
+      timestamp: Date.now(),
+    });
+  });
+
+  syncNow(userId).catch(console.error);
+}

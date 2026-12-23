@@ -16,13 +16,19 @@ export async function createFlashcard(
   userId: string,
   input: { front: string; back: string; noteId?: string | null }
 ) {
+  const front = input.front.trim();
+  const back = input.back.trim();
+  if (!front || !back) {
+    throw new Error("Question and answer are required");
+  }
+
   const now = new Date().toISOString();
   const card: LocalFlashcard = {
     id: generateUUID(),
     user_id: userId,
     note_id: input.noteId ?? null,
-    front: input.front.trim(),
-    back: input.back.trim(),
+    front,
+    back,
     interval_days: 1,
     ease_factor: 2.5,
     repetitions: 0,

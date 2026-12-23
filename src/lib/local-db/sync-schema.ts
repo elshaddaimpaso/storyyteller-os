@@ -14,6 +14,12 @@ const defaultConfig: SyncTableConfig = {
 };
 
 const tableConfigs: Partial<Record<string, SyncTableConfig>> = {
+  notes: {
+    cursorColumn: "updated_at",
+    hasDeletedAt: true,
+    keyColumns: ["id"],
+    clientOnlyColumns: ["content_tsv"],
+  },
   habit_logs: {
     cursorColumn: "updated_at",
     hasDeletedAt: false,

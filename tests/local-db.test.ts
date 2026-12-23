@@ -102,4 +102,16 @@ describe("sync table schema", () => {
       _sync_status: "pending",
     })).toEqual({ id: "session-1" });
   });
+
+  it("omits generated note search content when syncing", () => {
+    expect(toServerSyncPayload("notes", {
+      id: "note-1",
+      title: "Test note",
+      content_tsv: "'test':1",
+      _sync_status: "pending",
+    })).toEqual({
+      id: "note-1",
+      title: "Test note",
+    });
+  });
 });

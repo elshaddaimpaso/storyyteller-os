@@ -14,6 +14,7 @@ import { TagsPanel } from "./tags-panel";
 import { SourcesPanel } from "./sources-panel";
 import { Modal } from "@/components/desktop/dialog";
 import { createFlashcard } from "@/lib/local-db/flashcard-repository";
+import { NoteContent } from "./note-content";
 
 export function NoteDetailClient() {
   const router = useRouter();
@@ -58,7 +59,7 @@ export function NoteDetailClient() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-6 py-10">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 sm:px-6 lg:py-10">
       <Link href="/knowledge" className="text-xs text-muted-foreground hover:underline">← All notes</Link>
       
       <div className="flex items-start justify-between gap-3">
@@ -88,8 +89,12 @@ export function NoteDetailClient() {
         </div>
       </div>
 
-      <article className="prose-sm whitespace-pre-wrap rounded-lg border bg-card p-4 text-sm leading-relaxed">
-        {note.content || <span className="text-muted-foreground">This note is empty.</span>}
+      <article className="min-h-72 rounded-2xl border bg-card p-5 text-sm leading-7 sm:p-8">
+        {note.content ? (
+          <NoteContent content={note.content} />
+        ) : (
+          <span className="text-muted-foreground">This note is empty.</span>
+        )}
       </article>
 
       {(note.topic_id || note.lecture_id) && (
