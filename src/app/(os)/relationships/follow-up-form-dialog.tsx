@@ -19,16 +19,18 @@ export function FollowUpFormDialog({
   initial,
   today,
   contacts,
+  defaultContactId,
 }: {
   onClose: () => void;
   initial: FollowUp | null;
   today: string;
   contacts: Contact[];
+  defaultContactId?: string;
 }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [contactId, setContactId] = useState(initial?.contact_id ?? "");
+  const [contactId, setContactId] = useState(initial?.contact_id ?? defaultContactId ?? "");
   const [dueOn, setDueOn] = useState(initial?.due_on ?? today);
   const [status, setStatus] = useState<FollowUpStatus>(
     initial?.status ?? "open"

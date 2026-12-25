@@ -65,10 +65,14 @@ export function StudyTimer({
   userId,
   courses,
   topics,
+  initialCourseId,
+  initialTopicId,
 }: {
   userId: string;
   courses: StudyCourseOption[];
   topics: StudyTopicOption[];
+  initialCourseId?: string;
+  initialTopicId?: string;
 }) {
   const qc = useQueryClient();
   const mode = useStudyTimer((state) => state.mode);
@@ -97,7 +101,20 @@ export function StudyTimer({
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   // Tracking for the database
-  const [initialContext] = useState(getSavedStudyContext);
+  const [initialContext] = useState(() => {
+    const saved = getSavedStudyContext();
+    const courseId = initialCourseId || saved.courseId || "";
+    const topicId = initialTopicId
+      ? topics.find((item) => item.id === initialTopicId && item.course_id === courseId)?.id ?? ""
+      : saved.courseId === courseId
+        ? saved.topicId ?? ""
+        : "";
+    return {
+      ...saved,
+      courseId,
+      topicId,
+    };
+  });
   const [subject, setSubject] = useState(initialContext.subject ?? "");
   const [topic, setTopic] = useState(initialContext.topic ?? "");
   const [courseId, setCourseId] = useState(initialContext.courseId ?? "");

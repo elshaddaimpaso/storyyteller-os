@@ -14,6 +14,7 @@ import { TagsPanel } from "./tags-panel";
 import { SourcesPanel } from "./sources-panel";
 import { Modal } from "@/components/desktop/dialog";
 import { createFlashcard } from "@/lib/local-db/flashcard-repository";
+import { createTask } from "@/lib/local-db/task-repository";
 import { NoteContent } from "./note-content";
 
 export function NoteDetailClient() {
@@ -26,9 +27,18 @@ export function NoteDetailClient() {
   const [flashcardFront, setFlashcardFront] = useState("");
   const [flashcardBack, setFlashcardBack] = useState("");
   const [flashcardError, setFlashcardError] = useState<string | null>(null);
+  const [taskMessage, setTaskMessage] = useState<string | null>(null);
+  const [creatingTask, setCreatingTask] = useState(false);
 
   // 1. Get note from Dexie
   const note = useLiveQuery(() => noteId ? db.notes.get(noteId) : undefined, [noteId]);
+  const allNotes = useLiveQuery(
+    () => note?.user_id
+      ? db.notes.where("user_id").equals(note.user_id).filter((item) => item._sync_status !== "deleted").toArray()
+      : [],
+    [note?.user_id],
+    []
+  );
 
   // 2. Get tags/sources from Supabase (since they aren't in Dexie yet)
   const { data: cloudData } = useQuery({
@@ -43,6 +53,21 @@ export function NoteDetailClient() {
   const tags = cloudData?.tags ?? [];
   const sources = cloudData?.sources ?? [];
   const allTags = cloudData?.allTags ?? [];
+  const outgoingTitles = Array.from(
+    note.content.matchAll(/\[\[([^\]]+)\]\]/g),
+    (match) => match[1].trim()
+  );
+  const outgoingNotes = outgoingTitles
+    .map((title) => allNotes.find((item) => item.id !== note.id && item.title.toLowerCase() === title.toLowerCase()))
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+  const noteLinks = new Map(
+    allNotes.map((item) => [item.title.toLowerCase(), { id: item.id, title: item.title }])
+  );
+  const incomingNotes = allNotes.filter(
+    (item) =>
+      item.id !== note.id &&
+      item.content.toLowerCase().includes(`[[${note.title.toLowerCase()}]]`)
+  );
 
   // Now it's safe to define this because `note` is guaranteed to be defined
   const handleDelete = async () => {
@@ -75,6 +100,38 @@ export function NoteDetailClient() {
         <div className="flex shrink-0 gap-2">
           <Button
             variant="outline"
+            disabled={creatingTask}
+            onClick={() => {
+              void (async () => {
+                setCreatingTask(true);
+                setTaskMessage(null);
+                try {
+                  await createTask(note.user_id, {
+                    title: note.title,
+                    description: note.content.slice(0, 5000) || null,
+                    status: "todo",
+                    priority: "medium",
+                    due_at: null,
+                    scheduled_start: null,
+                    scheduled_end: null,
+                    estimated_minutes: null,
+                    project_id: null,
+                    recurrence_rule: "none",
+                    recurrence_end_at: null,
+                  });
+                  setTaskMessage("Task created from this note.");
+                } catch (error) {
+                  setTaskMessage(error instanceof Error ? error.message : "Could not create task.");
+                } finally {
+                  setCreatingTask(false);
+                }
+              })();
+            }}
+          >
+            {creatingTask ? "Creating..." : "Create task"}
+          </Button>
+          <Button
+            variant="outline"
             onClick={() => {
               setFlashcardFront(note.title);
               setFlashcardBack(note.content);
@@ -87,15 +144,56 @@ export function NoteDetailClient() {
           <Button variant="outline" onClick={() => setShowEdit(true)}>Edit</Button>
           <Button variant="outline" onClick={handleDelete}>Delete</Button>
         </div>
+        {taskMessage && (
+          <p role="status" className="rounded-lg border bg-card px-3 py-2 text-xs text-muted-foreground">
+            {taskMessage}
+          </p>
+        )}
       </div>
 
       <article className="min-h-72 rounded-2xl border bg-card p-5 text-sm leading-7 sm:p-8">
         {note.content ? (
-          <NoteContent content={note.content} />
+          <NoteContent content={note.content} noteLinks={noteLinks} />
         ) : (
           <span className="text-muted-foreground">This note is empty.</span>
         )}
       </article>
+
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border bg-card p-4">
+          <h2 className="text-sm font-semibold">Links from this note</h2>
+          <p className="mt-1 text-[11px] text-muted-foreground">Write [[note title]] in your note to connect it.</p>
+          {outgoingNotes.length ? (
+            <ul className="mt-3 space-y-2">
+              {outgoingNotes.map((linkedNote) => (
+                <li key={linkedNote.id}>
+                  <Link href={`/knowledge/view?id=${encodeURIComponent(linkedNote.id)}`} className="text-sm hover:text-primary hover:underline">
+                    {linkedNote.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">No linked notes yet.</p>
+          )}
+        </div>
+        <div className="rounded-xl border bg-card p-4">
+          <h2 className="text-sm font-semibold">Backlinks</h2>
+          {incomingNotes.length ? (
+            <ul className="mt-3 space-y-2">
+              {incomingNotes.map((linkedNote) => (
+                <li key={linkedNote.id}>
+                  <Link href={`/knowledge/view?id=${encodeURIComponent(linkedNote.id)}`} className="text-sm hover:text-primary hover:underline">
+                    {linkedNote.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-xs text-muted-foreground">No other notes link here yet.</p>
+          )}
+        </div>
+      </section>
 
       {(note.topic_id || note.lecture_id) && (
         <section className="rounded-lg border bg-card p-4">

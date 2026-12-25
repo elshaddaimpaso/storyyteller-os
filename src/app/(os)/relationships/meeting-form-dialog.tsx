@@ -15,15 +15,17 @@ export function MeetingFormDialog({
   initial,
   today,
   contacts,
+  defaultContactId,
 }: {
   onClose: () => void;
   initial: Meeting | null;
   today: string;
   contacts: Contact[];
+  defaultContactId?: string;
 }) {
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
-  const [contactId, setContactId] = useState(initial?.contact_id ?? "");
+  const [contactId, setContactId] = useState(initial?.contact_id ?? defaultContactId ?? "");
   const [occurredOn, setOccurredOn] = useState(
     initial?.occurred_on ?? today
   );

@@ -11,9 +11,9 @@ import { StudyClient } from "./study-client";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ session?: string }>;
+  searchParams: Promise<{ session?: string; course?: string; topic?: string }>;
 }) {
-  const { session: selectedSessionId } = await searchParams;
+  const { session: selectedSessionId, course: initialCourseId, topic: initialTopicId } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/sign-in");
@@ -37,6 +37,8 @@ export default async function Page({
       courses={academicOptions.courses}
       topics={academicOptions.topics}
       selectedSessionId={selectedSessionId}
+      initialCourseId={initialCourseId}
+      initialTopicId={initialTopicId}
     />
   );
 }

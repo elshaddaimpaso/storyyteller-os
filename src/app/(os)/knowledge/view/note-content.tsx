@@ -1,7 +1,14 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
-  const pattern = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
+type NoteLink = { id: string; title: string };
+
+function renderInline(
+  text: string,
+  keyPrefix: string,
+  noteLinks: Map<string, NoteLink>
+): ReactNode[] {
+  const pattern = /(\[\[[^\]]+\]\]|\*\*[^*]+\*\*|__[^_]+__|\*[^*]+\*|_[^_]+_|`[^`]+`)/g;
   const parts: ReactNode[] = [];
   let lastIndex = 0;
   let match: RegExpExecArray | null;
@@ -13,6 +20,23 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     }
 
     const token = match[0];
+    if (token.startsWith("[[")) {
+      const title = token.slice(2, -2).trim();
+      const linked = noteLinks.get(title.toLowerCase());
+      parts.push(
+        linked ? (
+          <Link key={`${keyPrefix}-${index++}`} href={`/knowledge/view?id=${encodeURIComponent(linked.id)}`} className="font-medium text-primary underline-offset-2 hover:underline">
+            {title}
+          </Link>
+        ) : (
+          <span key={`${keyPrefix}-${index++}`} className="rounded bg-muted px-1 text-muted-foreground" title="Create a note with this title to activate the link">
+            {title}
+          </span>
+        )
+      );
+      lastIndex = pattern.lastIndex;
+      continue;
+    }
     const content = token.slice(token.startsWith("**") || token.startsWith("__") ? 2 : 1, -(
       token.startsWith("**") || token.startsWith("__") ? 2 : 1
     ));
@@ -35,7 +59,13 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return parts;
 }
 
-export function NoteContent({ content }: { content: string }) {
+export function NoteContent({
+  content,
+  noteLinks = new Map(),
+}: {
+  content: string;
+  noteLinks?: Map<string, NoteLink>;
+}) {
   const lines = content.split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let index = 0;
@@ -52,7 +82,7 @@ export function NoteContent({ content }: { content: string }) {
       const Heading = heading[1].length === 1 ? "h2" : heading[1].length === 2 ? "h3" : "h4";
       blocks.push(
         <Heading key={`heading-${index}`} className="font-semibold tracking-tight">
-          {renderInline(heading[2], `heading-${index}`)}
+          {renderInline(heading[2], `heading-${index}`, noteLinks)}
         </Heading>
       );
       index += 1;
@@ -71,7 +101,7 @@ export function NoteContent({ content }: { content: string }) {
           className="border-l-2 border-primary/40 pl-4 text-muted-foreground"
         >
           {quoteLines.map((quoteLine, quoteIndex) => (
-            <p key={quoteIndex}>{renderInline(quoteLine, `quote-${index}-${quoteIndex}`)}</p>
+            <p key={quoteIndex}>{renderInline(quoteLine, `quote-${index}-${quoteIndex}`, noteLinks)}</p>
           ))}
         </blockquote>
       );
@@ -98,7 +128,7 @@ export function NoteContent({ content }: { content: string }) {
           className={isOrdered ? "list-decimal space-y-1 pl-6" : "list-disc space-y-1 pl-6"}
         >
           {items.map((item, itemIndex) => (
-            <li key={itemIndex}>{renderInline(item, `list-${index}-${itemIndex}`)}</li>
+            <li key={itemIndex}>{renderInline(item, `list-${index}-${itemIndex}`, noteLinks)}</li>
           ))}
         </ListTag>
       );
@@ -107,7 +137,7 @@ export function NoteContent({ content }: { content: string }) {
 
     blocks.push(
       <p key={`paragraph-${index}`}>
-        {renderInline(line, `paragraph-${index}`)}
+        {renderInline(line, `paragraph-${index}`, noteLinks)}
       </p>
     );
     index += 1;

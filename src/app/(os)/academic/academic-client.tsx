@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import type { Assessment } from "@/lib/schemas/academic";
 import { CourseFormDialog } from "./course-form-dialog";
 import { AssessmentFormDialog } from "./view/assessment-form-dialog";
+import { Clock3, GraduationCap } from "lucide-react";
 
 export function AcademicClient({
   userId,
@@ -23,9 +24,11 @@ export function AcademicClient({
 }) {
   const [showCreate, setShowCreate] = useState(false);
   const [activeTab, setActiveTab] = useState<"courses" | "assessments">(initialTab);
+  const [now] = useState(() => Date.now());
   const [deletingCourseId, setDeletingCourseId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [assessmentCourseId, setAssessmentCourseId] = useState("");
+  const [assessmentFilter, setAssessmentFilter] = useState("all");
   const [assessmentForm, setAssessmentForm] = useState<{
     courseId: string;
     initial: Assessment | null;
@@ -64,6 +67,21 @@ export function AcademicClient({
     [userId],
     []
   );
+  const modules = useLiveQuery(
+    () => db.modules.where("user_id").equals(userId).filter((module) => module._sync_status !== "deleted").toArray(),
+    [userId],
+    []
+  );
+  const topics = useLiveQuery(
+    () => db.topics.where("user_id").equals(userId).filter((topic) => topic._sync_status !== "deleted").toArray(),
+    [userId],
+    []
+  );
+  const sessions = useLiveQuery(
+    () => db.study_sessions.where("user_id").equals(userId).filter((session) => session._sync_status !== "deleted" && session.session_type === "focus").toArray(),
+    [userId],
+    []
+  );
   const selectedCourseId = assessmentCourseId || courses[0]?.id || "";
   const courseById = new Map(courses.map((course) => [course.id, course]));
   const sortedAssessments = [...assessments].sort((a, b) => {
@@ -71,6 +89,31 @@ export function AcademicClient({
     if (!b.scheduled_at) return -1;
     return a.scheduled_at.localeCompare(b.scheduled_at);
   });
+  const visibleAssessments = sortedAssessments.filter((assessment) => {
+    if (assessmentFilter === "all") return true;
+    if (assessmentFilter === "upcoming") return !!assessment.scheduled_at && new Date(assessment.scheduled_at).getTime() >= now;
+    if (assessmentFilter === "past") return !!assessment.scheduled_at && new Date(assessment.scheduled_at).getTime() < now;
+    return assessment.score === null;
+  });
+  const scoredAssessments = sortedAssessments
+    .filter((assessment) => assessment.score !== null && assessment.max_score !== null && assessment.max_score > 0)
+    .sort((a, b) => (a.scheduled_at ?? a.created_at).localeCompare(b.scheduled_at ?? b.created_at))
+    .slice(-8);
+  const courseStats = new Map(courses.map((course) => {
+    const courseModuleIds = new Set(modules.filter((module) => module.course_id === course.id).map((module) => module.id));
+    const courseTopics = topics.filter((topic) => courseModuleIds.has(topic.module_id));
+    const courseSessions = sessions.filter((session) => session.course_id === course.id);
+    const nextAssessment = assessments
+      .filter((assessment) => assessment.course_id === course.id && assessment.scheduled_at && new Date(assessment.scheduled_at).getTime() >= now)
+      .sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""))[0];
+    return [course.id, {
+      topics: courseTopics.length,
+      completed: courseTopics.filter((topic) => topic.status === "completed").length,
+      needsReview: courseTopics.filter((topic) => topic.status === "needs_review").length,
+      studyMinutes: courseSessions.reduce((total, session) => total + session.duration_minutes, 0),
+      nextAssessment,
+    }];
+  }));
 
   useEffect(() => {
     if (!selectedAssessmentId) return;
@@ -133,10 +176,14 @@ export function AcademicClient({
               No courses yet. Create one to start organising your study.
             </p>
           ) : (
-            <ul className="divide-y rounded-lg border bg-card">
-              {courses.map((c) => (
-                <li key={c.id} className="flex items-center gap-3 p-3">
-                  <div className="min-w-0 flex-1">
+            <ul className="grid gap-3 md:grid-cols-2">
+              {courses.map((c) => {
+                const stats = courseStats.get(c.id);
+                const progress = stats?.topics ? Math.round((stats.completed / stats.topics) * 100) : 0;
+                return (
+                <li key={c.id} className="space-y-3 rounded-xl border bg-card p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
                     <Link
                       href={`/academic/view?id=${c.id}`}
                       className="text-sm font-medium hover:underline"
@@ -150,18 +197,35 @@ export function AcademicClient({
                       )}
                     </div>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label={`Delete ${c.title}`}
-                    title="Delete course"
-                    disabled={deletingCourseId === c.id}
-                    onClick={() => void handleDeleteCourse(c.id, c.title)}
-                  >
+                  <Button variant="ghost" size="icon-sm" aria-label={`Delete ${c.title}`} title="Delete course" disabled={deletingCourseId === c.id} onClick={() => void handleDeleteCourse(c.id, c.title)}>
                     <Trash2 className="text-destructive" />
                   </Button>
+                  </div>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10px] text-muted-foreground">
+                      <span>Topic progress</span><span>{stats?.completed ?? 0}/{stats?.topics ?? 0} · {progress}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-[var(--accent-primary)]" style={{ width: `${progress}%` }} />
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+                      <span className="flex items-center gap-1"><Clock3 className="size-3" />{Math.floor((stats?.studyMinutes ?? 0) / 60)}h {(stats?.studyMinutes ?? 0) % 60}m studied</span>
+                      {(stats?.needsReview ?? 0) > 0 && <span className="text-amber-600">{stats?.needsReview} need review</span>}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 border-t border-white/5 pt-3">
+                    {stats?.nextAssessment ? (
+                      <span className="min-w-0 text-[10px] text-muted-foreground">
+                        Next: {stats.nextAssessment.title} · {new Date(stats.nextAssessment.scheduled_at!).toLocaleDateString()}
+                      </span>
+                    ) : <span className="text-[10px] text-muted-foreground">No upcoming assessment</span>}
+                    <Link href={`/study?course=${encodeURIComponent(c.id)}`} className="shrink-0 inline-flex items-center gap-1 text-xs font-medium text-[var(--accent-primary)] hover:underline">
+                      <GraduationCap className="size-3.5" /> Study
+                    </Link>
+                  </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>
@@ -177,6 +241,17 @@ export function AcademicClient({
               Assessments across your courses.
             </p>
             <div className="flex items-center gap-2">
+              <select
+                aria-label="Filter assessments"
+                value={assessmentFilter}
+                onChange={(event) => setAssessmentFilter(event.target.value)}
+                className="h-9 rounded-md border bg-background px-2 text-sm"
+              >
+                <option value="all">All assessments</option>
+                <option value="upcoming">Upcoming</option>
+                <option value="past">Past</option>
+                <option value="unscored">Unscored</option>
+              </select>
               <select
                 aria-label="Course for new assessment"
                 value={selectedCourseId}
@@ -201,13 +276,37 @@ export function AcademicClient({
             </div>
           </div>
 
-          {sortedAssessments.length === 0 ? (
+          {scoredAssessments.length > 0 && (
+            <section className="rounded-xl border bg-card p-4">
+              <div className="mb-3 flex items-start justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold">Score trend</h2>
+                  <p className="text-[10px] text-muted-foreground">Recent assessments · percent of maximum</p>
+                </div>
+                <span className="text-xs text-muted-foreground">{scoredAssessments.length} scores</span>
+              </div>
+              <div className="flex h-24 items-end gap-2">
+                {scoredAssessments.map((assessment) => {
+                  const percentage = Math.max(0, Math.min(100, (Number(assessment.score) / Number(assessment.max_score)) * 100));
+                  return (
+                    <div key={assessment.id} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
+                      <span className="text-[9px] text-muted-foreground">{Math.round(percentage)}%</span>
+                      <div className="w-full max-w-10 rounded-t bg-[var(--accent-primary)]/75" style={{ height: `${Math.max(5, percentage * 0.6)}px` }} title={`${assessment.title}: ${percentage.toFixed(1)}%`} />
+                      <span className="max-w-full truncate text-[9px] text-muted-foreground">{assessment.title}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {visibleAssessments.length === 0 ? (
             <p className="rounded-md border bg-muted/40 p-6 text-center text-sm text-muted-foreground">
               No assessments yet. Add one to track upcoming work and scores.
             </p>
           ) : (
             <ul className="divide-y rounded-lg border bg-card">
-              {sortedAssessments.map((assessment) => (
+              {visibleAssessments.map((assessment) => (
                 <li
                   key={assessment.id}
                   id={`assessment-${assessment.id}`}

@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { db, type LocalProject } from "@/lib/local-db/db";
-import { syncNow } from "@/lib/local-db/sync";
+import { createProject, updateProject } from "@/lib/local-db/projects-repository";
 import type { Project, ProjectStatus } from "@/lib/schemas/projects";
 import { Modal } from "@/components/desktop/dialog";
 import { Button } from "@/components/ui/button";
@@ -17,7 +15,6 @@ export function ProjectFormDialog({
   initial: Project | null;
   userId: string;
 }) {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState(initial?.name ?? "");
@@ -31,33 +28,17 @@ export function ProjectFormDialog({
     setError(null);
     
     try {
-      if (!initial) {
-        const id = crypto.randomUUID ? crypto.randomUUID() : "xxxx-xxxx";
-        
-        const project: LocalProject = {
-          id,
-          user_id: userId,
-          name: name.trim(),
-          objective: objective.trim() || null,
-          description: null,
-          status,
-          start_date: null,
-          target_date: targetDate || null,
-          completed_at: null,
-          deleted_at: null,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-          _sync_status: "pending",
-        };
-        
-        await db.transaction("rw", db.projects, db.sync_queue, async () => {
-          await db.projects.add(project);
-          await db.sync_queue.add({ type: "CREATE", table: "projects", payload: project, timestamp: Date.now() });
-        });
-        syncNow(userId).catch(console.error);
-      }
+      const input = {
+        name: name.trim(),
+        objective: objective.trim() || null,
+        description: initial?.description ?? null,
+        status,
+        start_date: initial?.start_date ?? null,
+        target_date: targetDate || null,
+      };
+      if (initial) await updateProject(userId, initial.id, input);
+      else await createProject(userId, input);
       onClose();
-      router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Failed to save");
       setSubmitting(false);

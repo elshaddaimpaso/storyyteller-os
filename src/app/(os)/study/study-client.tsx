@@ -22,6 +22,8 @@ export function StudyClient({
   courses,
   topics,
   selectedSessionId,
+  initialCourseId,
+  initialTopicId,
 }: {
   userId: string;
   initialSessions: StudySession[];
@@ -29,6 +31,8 @@ export function StudyClient({
   courses: StudyCourseOption[];
   topics: StudyTopicOption[];
   selectedSessionId?: string;
+  initialCourseId?: string;
+  initialTopicId?: string;
 }) {
   const { data: sessions = initialSessions } = useQuery({
     queryKey: ["study-sessions", selectedSessionId ?? null],
@@ -64,7 +68,13 @@ export function StudyClient({
       <div className="grid gap-4 md:grid-cols-3">
         {/* Main Timer Area */}
         <div className="md:col-span-2 space-y-4">
-          <StudyTimer userId={userId} courses={courses} topics={topics} />
+          <StudyTimer
+            userId={userId}
+            courses={courses}
+            topics={topics}
+            initialCourseId={initialCourseId}
+            initialTopicId={initialTopicId}
+          />
           <SessionHistory
             sessions={sessions}
             courses={courses}
