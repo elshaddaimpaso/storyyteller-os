@@ -24,13 +24,34 @@ function remainingAt(endsAt: number): number {
   return Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
 }
 
+function loadPersistedTimer(): Partial<StudyTimerState> {
+  if (typeof window === "undefined") return {};
+  try {
+    const saved = window.localStorage.getItem("story-os-study-timer");
+    if (!saved) return {};
+    const state = JSON.parse(saved) as Partial<StudyTimerState>;
+    if (state.endsAt && state.isRunning) {
+      return { ...state, remainingSeconds: remainingAt(state.endsAt) };
+    }
+    return state;
+  } catch {
+    return {};
+  }
+}
+
+const persistedTimer = loadPersistedTimer();
+
 export const useStudyTimer = create<StudyTimerState>((set) => ({
-  mode: "focus",
-  durations: { ...DEFAULT_STUDY_TIMER_DURATIONS },
-  remainingSeconds: DEFAULT_STUDY_TIMER_DURATIONS.focus * 60,
-  isRunning: false,
-  startedAt: null,
-  endsAt: null,
+  mode: persistedTimer.mode ?? "focus",
+  durations: persistedTimer.durations ?? { ...DEFAULT_STUDY_TIMER_DURATIONS },
+  remainingSeconds:
+    persistedTimer.remainingSeconds ??
+    (persistedTimer.durations?.[persistedTimer.mode ?? "focus"] ??
+      DEFAULT_STUDY_TIMER_DURATIONS.focus) *
+      60,
+  isRunning: persistedTimer.isRunning ?? false,
+  startedAt: persistedTimer.startedAt ?? null,
+  endsAt: persistedTimer.endsAt ?? null,
   setMode: (mode) =>
     set((state) => {
       if (state.isRunning) return state;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "@/lib/local-db/db";
 import { createFlashcard, reviewFlashcard } from "@/lib/local-db/flashcard-repository";
@@ -40,12 +40,32 @@ export function FlashcardReviewPanel({ userId }: { userId: string }) {
     (item) => new Date(item.due_at).getTime() <= currentTime
   );
   const card = dueCards[0];
-
-  async function rate(rating: "again" | "hard" | "good" | "easy") {
+  const rate = useCallback(async (rating: "again" | "hard" | "good" | "easy") => {
     if (!card) return;
     await reviewFlashcard(userId, card.id, rating);
     setRevealed(false);
-  }
+  }, [card, userId]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (showCreate) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
+      if (!revealed && event.code === "Space" && card) {
+        event.preventDefault();
+        setRevealed(true);
+        return;
+      }
+      if (!revealed) return;
+      const ratings = ["again", "hard", "good", "easy"] as const;
+      const index = Number(event.key) - 1;
+      if (index >= 0 && index < ratings.length) {
+        event.preventDefault();
+        void rate(ratings[index]);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [revealed, showCreate, card, rate]);
 
   async function handleCreate(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,30 +109,40 @@ export function FlashcardReviewPanel({ userId }: { userId: string }) {
             )}
           </div>
           {!revealed ? (
-            <button
-              type="button"
-              onClick={() => setRevealed(true)}
-              className="w-full rounded-md border px-3 py-2 text-xs hover:bg-accent"
-            >
-              Reveal answer
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setRevealed(true)}
+                className="w-full rounded-md border px-3 py-2 text-xs hover:bg-accent"
+              >
+                Reveal answer
+              </button>
+              <p className="text-center text-[10px] text-muted-foreground">
+                Press Space to reveal
+              </p>
+            </div>
           ) : (
-            <div className="grid grid-cols-4 gap-1">
-              {([
-                ["again", "Again"],
-                ["hard", "Hard"],
-                ["good", "Good"],
-                ["easy", "Easy"],
-              ] as const).map(([rating, label]) => (
-                <button
-                  key={rating}
-                  type="button"
-                  onClick={() => void rate(rating)}
-                  className="rounded-md border px-1 py-2 text-xs hover:bg-accent"
-                >
-                  {label}
-                </button>
-              ))}
+            <div className="space-y-2">
+              <div className="grid grid-cols-4 gap-1">
+                {([
+                  ["again", "Again"],
+                  ["hard", "Hard"],
+                  ["good", "Good"],
+                  ["easy", "Easy"],
+                ] as const).map(([rating, label]) => (
+                  <button
+                    key={rating}
+                    type="button"
+                    onClick={() => void rate(rating)}
+                    className="rounded-md border px-1 py-2 text-xs hover:bg-accent"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <p className="text-center text-[10px] text-muted-foreground">
+                Keys 1–4: Again, Hard, Good, Easy
+              </p>
             </div>
           )}
         </div>

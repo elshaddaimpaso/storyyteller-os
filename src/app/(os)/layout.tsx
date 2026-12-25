@@ -7,6 +7,7 @@ import { ContextPanel } from "@/components/desktop/context-panel";
 import { Dock } from "@/components/desktop/dock";
 import { AppLauncher } from "@/components/desktop/app-launcher";
 import { QuickCapture } from "@/components/desktop/quick-capture";
+import { MobileBottomNav } from "@/components/desktop/mobile-bottom-nav";
 import { FirebaseNotificationActions } from "@/components/notifications/firebase-notification-actions";
 
 export default async function OSLayout({
@@ -58,7 +59,7 @@ export default async function OSLayout({
         
         <main 
           id="main-content" 
-          className="flex-1 overflow-y-auto overflow-x-hidden rounded-2xl relative"
+          className="relative flex-1 overflow-x-hidden overflow-y-auto rounded-2xl pb-24 md:pb-0"
         >
           {children}
         </main>
@@ -69,6 +70,7 @@ export default async function OSLayout({
 
       {/* Floating Dock */}
       <Dock />
+      <MobileBottomNav />
       <AppLauncher />
       <QuickCapture userId={user.id} />
       <FirebaseNotificationActions />

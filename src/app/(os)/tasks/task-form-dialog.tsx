@@ -26,11 +26,13 @@ export function TaskFormDialog({
   onClose,
   initial,
   projects,
+  tasks,
 }: {
   userId: string;
   onClose: () => void;
   initial: LocalTask | null;
   projects: Project[];
+  tasks: LocalTask[];
 }) {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +43,11 @@ export function TaskFormDialog({
     initial?.priority ?? "medium"
   );
   const [dueAt, setDueAt] = useState(toLocalInput(initial?.due_at ?? null));
+  const [scheduledStart, setScheduledStart] = useState(toLocalInput(initial?.scheduled_start ?? null));
+  const [scheduledEnd, setScheduledEnd] = useState(toLocalInput(initial?.scheduled_end ?? null));
+  const [estimatedMinutes, setEstimatedMinutes] = useState(initial?.estimated_minutes ? String(initial.estimated_minutes) : "");
   const [projectId, setProjectId] = useState(initial?.project_id ?? "");
+  const [parentTaskId, setParentTaskId] = useState(initial?.parent_task_id ?? "");
   const [recurrenceRule, setRecurrenceRule] = useState<TaskRecurrence>(
     initial?.recurrence_rule ?? "none"
   );
@@ -61,9 +67,10 @@ export function TaskFormDialog({
       priority,
       due_at: dueAt ? new Date(dueAt).toISOString() : null,
       project_id: projectId || null,
-      scheduled_start: null,
-      scheduled_end: null,
-      estimated_minutes: null,
+      parent_task_id: parentTaskId || null,
+      scheduled_start: scheduledStart ? new Date(scheduledStart).toISOString() : null,
+      scheduled_end: scheduledEnd ? new Date(scheduledEnd).toISOString() : null,
+      estimated_minutes: estimatedMinutes ? Number(estimatedMinutes) : null,
       recurrence_rule: recurrenceRule,
       recurrence_end_at: recurrenceEndAt
         ? new Date(recurrenceEndAt).toISOString()
@@ -149,6 +156,37 @@ export function TaskFormDialog({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
+            <label className="text-xs font-medium">Scheduled start</label>
+            <input
+              type="datetime-local"
+              value={scheduledStart}
+              onChange={(event) => setScheduledStart(event.target.value)}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-medium">Scheduled end</label>
+            <input
+              type="datetime-local"
+              value={scheduledEnd}
+              onChange={(event) => setScheduledEnd(event.target.value)}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+        <div>
+          <label className="text-xs font-medium">Estimated minutes</label>
+          <input
+            type="number"
+            min="1"
+            value={estimatedMinutes}
+            onChange={(event) => setEstimatedMinutes(event.target.value)}
+            placeholder="Example: 45"
+            className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
             <label className="text-xs font-medium">Repeats</label>
             <select
               value={recurrenceRule}
@@ -189,6 +227,23 @@ export function TaskFormDialog({
                   {p.name}
                 </option>
               ))}
+            </select>
+          </div>
+        )}
+        {tasks.filter((task) => task.id !== initial?.id && task.status !== "archived").length > 0 && (
+          <div>
+            <label className="text-xs font-medium">Parent task (subtask)</label>
+            <select
+              value={parentTaskId}
+              onChange={(event) => setParentTaskId(event.target.value)}
+              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              <option value="">No parent</option>
+              {tasks
+                .filter((task) => task.id !== initial?.id && task.status !== "archived")
+                .map((task) => (
+                  <option key={task.id} value={task.id}>{task.title}</option>
+                ))}
             </select>
           </div>
         )}

@@ -14,6 +14,7 @@ export const taskInputSchema = z.object({
   scheduled_end: z.string().datetime().optional().nullable(),
   estimated_minutes: z.number().int().positive().optional().nullable(),
   project_id: z.string().uuid().optional().nullable(),
+  parent_task_id: z.string().uuid().optional().nullable(),
   recurrence_rule: taskRecurrenceSchema.default("none"),
   recurrence_end_at: z.string().datetime().optional().nullable(),
 });
@@ -27,6 +28,7 @@ export type Task = {
   id: string;
   user_id: string;
   project_id: string | null;
+  parent_task_id: string | null;
   title: string;
   description: string | null;
   status: TaskStatus;

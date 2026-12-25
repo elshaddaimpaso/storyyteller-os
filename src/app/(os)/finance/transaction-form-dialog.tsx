@@ -17,22 +17,27 @@ export function TransactionFormDialog({
   userId,
   defaultCurrency,
   categories,
+  initialKind,
 }: {
   onClose: () => void;
   initial: LocalTransaction | null;
   userId: string;
   defaultCurrency: string;
   categories: LocalCategory[];
+  initialKind?: FinanceKind;
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [kind, setKind] = useState<FinanceKind>(initial?.kind ?? "expense");
+  const [kind, setKind] = useState<FinanceKind>(initial?.kind ?? initialKind ?? "expense");
   const [categoryId, setCategoryId] = useState(initial?.category_id ?? "");
   const [amount, setAmount] = useState(initial ? String(Number(initial.amount)) : "");
   const [currency, setCurrency] = useState(initial?.currency ?? defaultCurrency);
   const [occurredOn, setOccurredOn] = useState(initial?.occurred_on ?? new Date().toISOString().slice(0, 10));
   const [notes, setNotes] = useState(initial?.notes ?? "");
+  const [merchant, setMerchant] = useState(initial?.merchant ?? "");
+  const [receiptUrl, setReceiptUrl] = useState(initial?.receipt_url ?? "");
+  const [recurrenceRule, setRecurrenceRule] = useState<"none" | "daily" | "weekly" | "monthly">(initial?.recurrence_rule ?? "none");
 
   const filteredCategories = categories.filter((c) => c.kind === kind);
 
@@ -55,6 +60,9 @@ export function TransactionFormDialog({
         currency: currency.trim().toUpperCase(),
         occurred_on: occurredOn,
         notes: notes.trim() || null,
+        merchant: merchant.trim() || null,
+        receipt_url: receiptUrl.trim() || null,
+        recurrence_rule: recurrenceRule,
       };
       if (initial) await updateTransaction(userId, initial.id, input);
       else await createTransaction(userId, input);
@@ -104,6 +112,25 @@ export function TransactionFormDialog({
         <div>
           <label className="text-xs font-medium">Notes (optional)</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} className="mt-1 w-full rounded border p-2 text-sm" rows={3} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-xs font-medium">Merchant</label>
+            <input value={merchant} onChange={(event) => setMerchant(event.target.value)} maxLength={200} className="mt-1 w-full rounded border p-2 text-sm" />
+          </div>
+          <div>
+            <label className="text-xs font-medium">Receipt URL</label>
+            <input type="url" value={receiptUrl} onChange={(event) => setReceiptUrl(event.target.value)} placeholder="https://" className="mt-1 w-full rounded border p-2 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label className="text-xs font-medium">Repeats</label>
+          <select value={recurrenceRule} onChange={(event) => setRecurrenceRule(event.target.value as typeof recurrenceRule)} className="mt-1 w-full rounded border p-2 text-sm">
+            <option value="none">Does not repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+          </select>
         </div>
         <Button type="submit" disabled={submitting} className="w-full">{submitting ? "Saving..." : "Save"}</Button>
       </form>

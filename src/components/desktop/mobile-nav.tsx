@@ -33,8 +33,8 @@ export function MobileNav() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="left" className="w-64 p-0 border-r-white/10 bg-background/80 backdrop-blur-xl">
           <SheetHeader className="border-b border-white/5 p-4">
-            <SheetTitle className="text-sm font-semibold tracking-tight">
-              SOMA
+            <SheetTitle className="soma-wordmark text-sm" aria-label="SOMA">
+              SO<span>MA</span>
             </SheetTitle>
           </SheetHeader>
           <nav className="flex flex-col gap-6 overflow-y-auto p-3 text-sm">

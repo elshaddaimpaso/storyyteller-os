@@ -42,6 +42,25 @@ function getTimerSettingsSnapshot() {
   }
 }
 
+function getSavedStudyContext() {
+  if (typeof window === "undefined") {
+    return { courseId: "", topicId: "", subject: "", topic: "" };
+  }
+  try {
+    const saved = window.localStorage.getItem("story-os-last-study-context");
+    return saved
+      ? (JSON.parse(saved) as {
+          courseId?: string;
+          topicId?: string;
+          subject?: string;
+          topic?: string;
+        })
+      : { courseId: "", topicId: "", subject: "", topic: "" };
+  } catch {
+    return { courseId: "", topicId: "", subject: "", topic: "" };
+  }
+}
+
 export function StudyTimer({
   userId,
   courses,
@@ -78,10 +97,13 @@ export function StudyTimer({
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   // Tracking for the database
-  const [subject, setSubject] = useState("");
-  const [topic, setTopic] = useState("");
-  const [courseId, setCourseId] = useState("");
-  const [topicId, setTopicId] = useState("");
+  const [initialContext] = useState(getSavedStudyContext);
+  const [subject, setSubject] = useState(initialContext.subject ?? "");
+  const [topic, setTopic] = useState(initialContext.topic ?? "");
+  const [courseId, setCourseId] = useState(initialContext.courseId ?? "");
+  const [topicId, setTopicId] = useState(initialContext.topicId ?? "");
+  const [notes, setNotes] = useState("");
+  const [learningState, setLearningState] = useState<"understood" | "partial" | "review">("understood");
   const selectedCourse = courses.find((course) => course.id === courseId);
   const selectedTopic = topics.find((item) => item.id === topicId);
   const availableTopics = topics.filter((item) => item.course_id === courseId);
@@ -96,6 +118,26 @@ export function StudyTimer({
     const interval = window.setInterval(tickTimer, 500);
     return () => window.clearInterval(interval);
   }, [isRunning, tickTimer]);
+
+  useEffect(() =>
+    useStudyTimer.subscribe((state) => {
+      try {
+        window.localStorage.setItem(
+          "story-os-study-timer",
+          JSON.stringify({
+            mode: state.mode,
+            durations: state.durations,
+            remainingSeconds: state.remainingSeconds,
+            isRunning: state.isRunning,
+            startedAt: state.startedAt,
+            endsAt: state.endsAt,
+          })
+        );
+      } catch {
+        // Timer persistence is optional on restricted devices.
+      }
+    })
+  , []);
 
   const saveMut = useMutation({
     mutationFn: async (input: {
@@ -146,6 +188,8 @@ export function StudyTimer({
       setCourseId("");
       setTopicId("");
       setSaveMessage("Session saved locally. Synchronization will retry in the background.");
+      setNotes("");
+      setLearningState("understood");
     },
   });
 
@@ -216,8 +260,18 @@ export function StudyTimer({
       end_time: end.toISOString(),
       duration_minutes: duration,
       status: "completed",
-      notes: null,
+      notes: notes.trim()
+        ? `${learningState === "understood" ? "Understood" : learningState === "partial" ? "Partially understood" : "Needs review"}\n${notes.trim()}`
+        : null,
     });
+    try {
+      window.localStorage.setItem(
+        "story-os-last-study-context",
+        JSON.stringify({ courseId, topicId, subject, topic })
+      );
+    } catch {
+      // Session saving should still succeed when preferences cannot be stored.
+    }
   };
 
   const formatTime = (seconds: number) => {
@@ -292,6 +346,20 @@ export function StudyTimer({
             <p role="alert" className="mt-3 text-xs text-destructive">
               {settingsError ?? parsedSettings.error}
             </p>
+          )}
+
+          {mode === "focus" && timeLeft === 0 && startedAt && (
+            <div className="mb-4 flex w-full max-w-xl items-center justify-between gap-3 rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--accent-primary)]/10 px-4 py-3">
+              <p className="text-xs text-foreground">Focus interval complete. Save this session or start a break.</p>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => handleModeChange("short_break")}
+              >
+                Start break
+              </Button>
+            </div>
           )}
           <div className="mt-4 flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={openSettings}>Cancel</Button>
@@ -399,6 +467,34 @@ export function StudyTimer({
           onChange={(e) => setTopic(e.target.value)}
           placeholder="Topic (e.g., Upper Limb)"
           className="w-full rounded-xl border border-white/10 bg-black/20 px-4 py-2 text-sm text-center outline-none focus:border-[var(--accent-primary)]"
+        />
+        <div className="grid grid-cols-3 gap-2" aria-label="Learning confidence">
+          {([
+            ["understood", "Understood"],
+            ["partial", "Partial"],
+            ["review", "Review"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setLearningState(value)}
+              className={`rounded-lg border px-2 py-2 text-xs transition-colors ${
+                learningState === value
+                  ? "border-[var(--accent-primary)] bg-[var(--accent-primary)]/15 text-[var(--accent-primary)]"
+                  : "border-white/10 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <textarea
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          placeholder="Session notes or questions..."
+          rows={3}
+          maxLength={2000}
+          className="w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm outline-none focus:border-[var(--accent-primary)]"
         />
       </div>
     </GlassCard>

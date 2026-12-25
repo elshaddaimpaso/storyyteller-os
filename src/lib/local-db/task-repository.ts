@@ -52,6 +52,7 @@ export async function createTask(userId: string, input: TaskInput) {
     recurrence_end_at: input.recurrence_end_at || null,
     completed_at: null,
     project_id: input.project_id || null,
+    parent_task_id: input.parent_task_id || null,
     created_at: now,
     updated_at: now,
     deleted_at: null,
@@ -118,6 +119,7 @@ export async function toggleTaskComplete(userId: string, id: string, completed: 
     scheduled_end: existing.scheduled_end,
     estimated_minutes: existing.estimated_minutes,
     project_id: existing.project_id,
+    parent_task_id: existing.parent_task_id,
     recurrence_rule: existing.recurrence_rule,
     recurrence_end_at: existing.recurrence_end_at,
   });
@@ -139,6 +141,7 @@ export async function toggleTaskComplete(userId: string, id: string, completed: 
         scheduled_end: null,
         estimated_minutes: existing.estimated_minutes,
         project_id: existing.project_id,
+        parent_task_id: existing.parent_task_id,
         recurrence_rule: existing.recurrence_rule,
         recurrence_end_at: existing.recurrence_end_at,
       });
@@ -166,5 +169,27 @@ export async function deleteTask(userId: string, id: string) {
     });
   });
 
+  syncNow(userId).catch(console.error);
+}
+
+export async function restoreTask(userId: string, id: string) {
+  const existing = await db.tasks.get(id);
+  if (!existing) return;
+  const now = new Date().toISOString();
+  const restored: LocalTask = {
+    ...existing,
+    deleted_at: null,
+    updated_at: now,
+    _sync_status: "pending",
+  };
+  await db.transaction("rw", db.tasks, db.sync_queue, async () => {
+    await db.tasks.put(restored);
+    await db.sync_queue.add({
+      type: "UPDATE",
+      table: "tasks",
+      payload: restored,
+      timestamp: Date.now(),
+    });
+  });
   syncNow(userId).catch(console.error);
 }

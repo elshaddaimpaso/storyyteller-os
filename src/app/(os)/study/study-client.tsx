@@ -75,18 +75,24 @@ export function StudyClient({
 
         {/* Sidebar Area */}
         <div className="space-y-4">
-          <StudyGoalsPanel goals={goals} />
+          <StudyGoalsPanel goals={goals} sessions={sessions} />
           <FlashcardReviewPanel userId={userId} />
           
           <GlassCard className="p-5">
             <h2 className="text-sm font-semibold tracking-tight mb-2">Today&apos;s Stats</h2>
-            <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
               <div>
                 <p className="text-xs text-muted-foreground mb-1">Total Study Time</p>
                 <p className="font-mono text-2xl">
                   {sessions
                     .filter(s => new Date(s.start_time).toDateString() === new Date().toDateString())
                     .reduce((acc, s) => acc + s.duration_minutes, 0)} <span className="text-sm text-muted-foreground">mins</span>
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground mb-1">Sessions</p>
+                <p className="font-mono text-2xl">
+                  {sessions.filter(s => new Date(s.start_time).toDateString() === new Date().toDateString()).length}
                 </p>
               </div>
             </div>

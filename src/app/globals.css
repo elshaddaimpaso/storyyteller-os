@@ -106,6 +106,19 @@
 }
 
 @layer components {
+  .soma-wordmark {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    line-height: 1;
+    color: var(--foreground);
+    text-shadow: 0 0 20px color-mix(in srgb, var(--accent-primary) 28%, transparent);
+  }
+
+  .soma-wordmark span {
+    color: var(--accent-primary);
+  }
+
   .glass-surface {
     background-color: color-mix(in srgb, var(--card) var(--glass-opacity), transparent);
     backdrop-filter: blur(var(--glass-blur));

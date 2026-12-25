@@ -12,8 +12,8 @@ export function Sidebar() {
   return (
     <GlassCard className="hidden w-60 shrink-0 flex-col md:flex">
       <div className="flex h-14 items-center border-b border-white/5 px-4">
-        <span className="text-[15px] font-semibold tracking-tight text-foreground">
-          SOMA
+        <span className="soma-wordmark" aria-label="SOMA">
+          SO<span>MA</span>
         </span>
       </div>
 
