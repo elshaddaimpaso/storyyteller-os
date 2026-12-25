@@ -140,9 +140,9 @@ export function PushNotificationsControl() {
         <div>
           <h2 className="text-sm font-semibold">Phone notifications</h2>
           <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-            Get Story OS alerts on this device, even when the website is closed.
+            Get Soma alerts on this device, even when the website is closed.
             Push content is sent through your browser&apos;s push service.
-            On iPhone or iPad, add Story OS to your Home Screen first.
+            On iPhone or iPad, add Soma to your Home Screen first.
           </p>
         </div>
         {displayState === "enabled" ? (

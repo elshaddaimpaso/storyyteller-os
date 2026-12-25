@@ -17,12 +17,12 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "STORY OS",
+  title: "Soma",
   description: "THINK. LEARN. BUILD. LIVE.",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "Story OS",
+    title: "Soma",
     statusBarStyle: "default",
   },
 };

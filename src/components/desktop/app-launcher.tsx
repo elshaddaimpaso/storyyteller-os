@@ -185,7 +185,7 @@ export function AppLauncher() {
               setSelectedIndex(0);
             }}
             onKeyDown={onKeyDown}
-            placeholder="Search STORY OS (tasks, notes, projects) or type a command..."
+            placeholder="Search Soma (tasks, notes, projects) or type a command..."
             className="w-full bg-transparent px-3 py-4 text-sm outline-none placeholder:text-muted-foreground/50"
           />
           <kbd className="rounded border border-white/10 bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">

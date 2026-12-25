@@ -25,7 +25,7 @@ export default function AuthLayout({
         
         <div className="relative z-10">
           <h1 className="text-3xl font-semibold tracking-tight text-white">
-            STORY OS
+            SOMA
           </h1>
           <p className="mt-2 text-sm font-medium tracking-[0.14em] text-white/60 uppercase">
             Think. Learn. Build. Live.
@@ -47,7 +47,7 @@ export default function AuthLayout({
       <div className="relative z-10 flex w-full flex-col justify-center px-6 py-12 lg:w-1/2 lg:px-20 xl:px-32">
         <div className="mx-auto w-full max-w-sm">
           <h1 className="mb-8 text-center text-2xl font-semibold tracking-tight text-white">
-            STORY OS
+            SOMA
           </h1>
           {children}
         </div>

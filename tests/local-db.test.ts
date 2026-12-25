@@ -8,7 +8,7 @@ import {
 } from "../src/lib/local-db/sync-schema";
 import { nextDueAt } from "../src/lib/local-db/task-repository";
 
-describe("Story OS local database", () => {
+describe("Soma local database", () => {
   beforeEach(async () => {
     await db.delete();
     await db.open();

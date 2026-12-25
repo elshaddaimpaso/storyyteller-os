@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Story OS",
-    short_name: "Story OS",
+    name: "Soma",
+    short_name: "Soma",
     description: "Think. Learn. Build. Live.",
     start_url: "/",
     display: "standalone",

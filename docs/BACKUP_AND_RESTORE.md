@@ -1,10 +1,10 @@
-# STORY OS — Backup & Restore Guide
+# SOMA — Backup & Restore Guide
 
-STORY OS is a private, single-owner personal operating environment. All data is stored in your own Supabase PostgreSQL database. You are in full control of your data.
+Soma is a private, single-owner personal operating environment. All data is stored in your own Supabase PostgreSQL database. You are in full control of your data.
 
 ## How to Export
 
-1. Sign in to STORY OS.
+1. Sign in to Soma.
 2. Go to **Settings**.
 3. Under the **Data** section, click **Export all data (JSON)**.
 4. A `.json` file will be downloaded containing every record from every table associated with your account.

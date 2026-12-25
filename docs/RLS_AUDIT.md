@@ -1,13 +1,13 @@
-# STORY OS — Row Level Security (RLS) Audit
+# SOMA — Row Level Security (RLS) Audit
 
-All tables in STORY OS use Row Level Security to ensure that only the authenticated owner can access their data.
+All tables in Soma use Row Level Security to ensure that only the authenticated owner can access their data.
 
 ## Audit Checklist
 
 To verify that RLS is correctly enforced:
 
 1. **Create a second Supabase Auth account** (e.g., using a different email).
-2. **Sign in to STORY OS** with that account.
+2. **Sign in to Soma** with that account.
 3. Verify that every module page is empty (no records from the primary account are visible).
 4. Verify that the Command Centre shows no stats or tasks from the primary account.
 

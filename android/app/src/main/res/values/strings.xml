@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Story OS</string>
-    <string name="title_activity_main">Story OS</string>
+    <string name="app_name">Soma</string>
+    <string name="title_activity_main">Soma</string>
     <string name="package_name">app.vercel.storyyos</string>
     <string name="custom_url_scheme">app.vercel.storyyos</string>
 </resources>

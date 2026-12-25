@@ -11,7 +11,7 @@ self.addEventListener("push", (event) => {
     }
   }
 
-  const title = payload.title || "Story OS";
+  const title = payload.title || "Soma";
   const options = {
     body: payload.body || "You have a new notification.",
     icon: "/icon.png",

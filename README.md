@@ -1,8 +1,8 @@
-# STORY OS
+# SOMA
 
 **THINK. LEARN. BUILD. LIVE.**
 
-STORY OS is a private, hybrid personal operating environment built as a Progressive Web App (PWA). It combines an OS-inspired desktop interface with interconnected applications for managing study, time, tasks, knowledge, accountability, spiritual development, finances, relationships, and projects.
+Soma is a private, hybrid personal operating environment built as a Progressive Web App (PWA). It combines an OS-inspired desktop interface with interconnected applications for managing study, time, tasks, knowledge, accountability, spiritual development, finances, relationships, and projects.
 
 ## Stack
 

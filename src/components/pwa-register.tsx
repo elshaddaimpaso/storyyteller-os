@@ -43,7 +43,7 @@ export function PwaRegister() {
           updateViaCache: "none",
         });
       } catch (error) {
-        console.error("Could not configure the Story OS service worker:", error);
+        console.error("Could not configure the Soma service worker:", error);
       }
     }
 

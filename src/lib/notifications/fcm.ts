@@ -108,7 +108,7 @@ export async function sendFcmNotifications(
           linkPath: notifications[0].link_path ?? "/notifications",
         }
       : {
-          title: `${notifications.length} new Story OS notifications`,
+          title: `${notifications.length} new Soma notifications`,
           body: notifications
             .slice(0, 3)
             .map((item) => item.title)

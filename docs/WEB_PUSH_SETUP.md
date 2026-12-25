@@ -37,11 +37,11 @@ The service-role key is also used by the account-deletion flow in Settings.
 
 Deploy over HTTPS, sign in, open **Notifications**, select **Enable on this
 device**, and allow notifications in the browser prompt. On iPhone or iPad,
-install Story OS to the Home Screen before enabling notifications. Push
+install Soma to the Home Screen before enabling notifications. Push
 notification titles and message previews are delivered through the browser's
 push service.
 
 The configured Vercel Cron runs at 18:00 UTC daily so notification conditions
-are checked even when Story OS is closed. Visiting the app can also generate
+are checked even when Soma is closed. Visiting the app can also generate
 notifications. The current schedule is daily; change the cron schedule only if
 the deployment plan supports a more frequent interval.

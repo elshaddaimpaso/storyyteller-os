@@ -44,8 +44,8 @@ sign in, open **Notifications**, and choose **Enable on this device**. Android
 
 The backend sends FCM HTTP v1 messages using the service account JSON. The
 sender targets Firebase Installation IDs and sends both notification content
-and a Story OS link. FCM credentials are read only by server-side code.
+and a Soma link. FCM credentials are read only by server-side code.
 
 The Vercel Cron endpoint requires the existing `CRON_SECRET`,
 `SUPABASE_SERVICE_ROLE_KEY`, and Supabase URL settings. Notification refreshes
-can also trigger delivery while Story OS is open.
+can also trigger delivery while Soma is open.

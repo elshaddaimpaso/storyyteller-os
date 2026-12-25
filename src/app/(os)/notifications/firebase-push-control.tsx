@@ -172,7 +172,7 @@ export function FirebasePushControl() {
         <div>
           <h2 className="text-sm font-semibold">Android notifications</h2>
           <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-            Get Story OS alerts on this Android device, even when the app is closed.
+            Get Soma alerts on this Android device, even when the app is closed.
           </p>
         </div>
         {state === "enabled" ? (
@@ -189,7 +189,7 @@ export function FirebasePushControl() {
       </div>
       {state === "denied" && (
         <p className="text-xs text-muted-foreground">
-          Notifications are blocked for Story OS. Allow them in Android app settings to enable push.
+          Notifications are blocked for Soma. Allow them in Android app settings to enable push.
         </p>
       )}
       {state === "unsupported" && (
